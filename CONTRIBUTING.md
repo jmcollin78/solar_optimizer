@@ -56,6 +56,34 @@ Home Assistant instance running and already configured with the included
 [`.devcontainer/configuration.yaml`](./.devcontainer/configuration.yaml)
 file.
 
+### Run the development container without VS Code
+
+You need Podman (recommended on Rocky Linux) or Docker. From the repository root, build and start the development container with:
+
+```bash
+bash scripts/run_dev_container.sh
+```
+
+The script builds the image and starts Home Assistant at <http://localhost:9123>. Project and test dependencies are installed during the image build from `requirements_test.txt` (which includes `requirements_dev.txt`); Docker/Podman caches this layer, and rebuilds it if either requirements file changes. Press `Ctrl+C` to stop Home Assistant and the container. The script uses Podman by default; select Docker with `CONTAINER_ENGINE=docker bash scripts/run_dev_container.sh`.
+
+The standalone script does not use `.devcontainer/devcontainer.json`. Its `/Users/jmcollin/.copilot/agents` mount is therefore not applied. To mount your own existing agents directory read-only, set `COPILOT_AGENTS_DIR`, for example:
+
+```bash
+COPILOT_AGENTS_DIR="$HOME/.copilot/agents" bash scripts/run_dev_container.sh
+```
+
+### Run the Python tests in a container
+
+From the repository root, run:
+
+```bash
+bash scripts/run_tests_in_container.sh
+```
+
+This builds the same `solar-optimizer-dev` image used by the development container, then runs pytest in a separate temporary container without starting Home Assistant. Podman/Docker reuses the cached image layers; the requirements layer is rebuilt when either requirements file changes. To run a specific test file, pass it as an argument, for example `bash scripts/run_tests_in_container.sh tests/test_battery.py`. Podman is used by default; select Docker with `CONTAINER_ENGINE=docker bash scripts/run_tests_in_container.sh`.
+
+Starting Home Assistant creates or updates the local `config/` directory. The startup script also synchronizes the development dashboards, so review `git status` after stopping the container.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under its MIT License.

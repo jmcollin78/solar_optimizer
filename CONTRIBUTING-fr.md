@@ -56,6 +56,34 @@ Instance de Home Assistant en cours d'exécution et déjà configurée avec le i
 [`.devcontainer/configuration.yaml`](./.devcontainer/configuration.yaml)
 déposer.
 
+### Lancer le conteneur de développement sans VS Code
+
+Installez Podman (recommandé sous Rocky Linux) ou Docker. Depuis la racine du dépôt, construisez et démarrez le conteneur de développement avec :
+
+```bash
+bash scripts/run_dev_container.sh
+```
+
+Le script construit l'image et démarre Home Assistant sur <http://localhost:9123>. Les dépendances du projet et de test sont installées pendant la construction de l'image depuis `requirements_test.txt` (qui inclut `requirements_dev.txt`). Podman/Docker met cette couche en cache et la reconstruit si l'un de ces fichiers change. Appuyez sur `Ctrl+C` pour arrêter Home Assistant et le conteneur. Podman est utilisé par défaut ; pour Docker, lancez `CONTAINER_ENGINE=docker bash scripts/run_dev_container.sh`.
+
+Le script autonome n'utilise pas `.devcontainer/devcontainer.json` : le montage `/Users/jmcollin/.copilot/agents` n'est donc pas appliqué. Pour monter en lecture seule un dossier d'agents existant sur votre machine, définissez `COPILOT_AGENTS_DIR`, par exemple :
+
+```bash
+COPILOT_AGENTS_DIR="$HOME/.copilot/agents" bash scripts/run_dev_container.sh
+```
+
+### Exécuter les tests Python dans un conteneur
+
+Depuis la racine du dépôt, lancez :
+
+```bash
+bash scripts/run_tests_in_container.sh
+```
+
+Ce script construit la même image `solar-optimizer-dev` que le conteneur de développement, puis exécute pytest dans un conteneur temporaire séparé, sans démarrer Home Assistant. Podman/Docker réutilise les couches d'image en cache ; la couche des dépendances est reconstruite si l'un des fichiers requirements change. Pour lancer un fichier de test précis, passez-le en argument, par exemple `bash scripts/run_tests_in_container.sh tests/test_battery.py`. Podman est utilisé par défaut ; pour Docker, lancez `CONTAINER_ENGINE=docker bash scripts/run_tests_in_container.sh`.
+
+Le démarrage de Home Assistant crée ou modifie le dossier local `config/`. Le script synchronise également les dashboards de développement : vérifiez `git status` après l'arrêt du conteneur.
+
 ## Licence
 
 En contribuant, vous acceptez que vos contributions soient autorisées sous sa licence MIT.
