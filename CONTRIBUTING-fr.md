@@ -13,7 +13,7 @@ GitHub héberge le code, permet de suivre les bogues et les demandes de fonction
 
 Les pull requests sont le meilleur moyen de proposer des modifications à la base de code.
 
-1. Créez un fork du dépôt, puis créez votre branche à partir de `master`.
+1. Créez un fork du dépôt, puis créez votre branche à partir de `main`.
 2. Si vous modifiez le projet, mettez la documentation à jour.
 3. Vérifiez le formatage de votre code avec [Black](https://github.com/ambv/black).
 4. Testez vos modifications.
