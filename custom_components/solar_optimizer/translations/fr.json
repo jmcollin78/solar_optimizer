@@ -10,14 +10,14 @@
                     "device_type": "Type d'équipement"
                 },
                 "data_description": {
-                    "device_type": "Simple équipement de type on/off ou équipement avec gestion de la puissance variable"
+                    "device_type": "Équipement simple (marche/arrêt) ou équipement à puissance variable"
                 }
             },
             "device_central": {
                 "title": "Paramètres communs",
                 "description": "Donnez les paramètres communs",
                 "data": {
-                    "refresh_period_sec": "Période de rafraichissement",
+                    "refresh_period_sec": "Période de rafraîchissement",
                     "power_consumption_entity_id": "Consommation nette",
                     "power_production_entity_id": "Production solaire",
                     "subscribe_to_events": "Recalculer à chaque changement de la consommation ou de la production",
@@ -25,22 +25,22 @@
                     "buy_cost_entity_id": "Prix d'achat de l'énergie",
                     "sell_tax_percent_entity_id": "Pourcentage de taxe de revente",
                     "smooth_production": "Lisser la production solaire",
-                    "battery_soc_entity_id": "Etat de charge de la batterie",
+                    "battery_soc_entity_id": "État de charge de la batterie",
                     "battery_charge_power_entity_id": "Puissance de charge nette de la batterie",
                     "raz_time": "Heure de remise à zéro"
                 },
                 "data_description": {
-                    "refresh_period_sec": "Période de rafraichissement en secondes. Attention des calculs lourds sont effectués à chaque période. Ne pas rafraichir trop souvent",
-                    "power_consumption_entity_id": "l'entity_id du capteur de consommation nette. La consommation nette doit être négative si l'énergie est exportée vers le réseau.",
-                    "power_production_entity_id": "l'entity_id du capteur de production d'énergie solaire. Doit être positif ou nul",
-                    "subsribe_to_events": "Si coché, le calcul sera effectué à chaque changement de la consommation ou de la production. Attention à la charge CPU dans ce cas",
-                    "sell_cost_entity_id": "L'entity_id qui contient le prix actuel de vente de l'énergie.",
-                    "buy_cost_entity_id": "L'entity_id qui contient le prix actuel d'achat de l'énergie.",
+                    "refresh_period_sec": "Période de rafraîchissement, en secondes. Des calculs exigeants sont effectués à chaque période : évitez de choisir une valeur trop faible.",
+                    "power_consumption_entity_id": "Identifiant de l'entité qui mesure la consommation nette. Sa valeur doit être négative lorsque de l'énergie est exportée vers le réseau.",
+                    "power_production_entity_id": "Identifiant de l'entité qui mesure la production solaire. Sa valeur doit être positive ou nulle.",
+                    "subscribe_to_events": "Si cette option est activée, le calcul est relancé à chaque changement de la consommation ou de la production. Cela peut augmenter la charge du processeur.",
+                    "sell_cost_entity_id": "Identifiant de l'entité qui indique le prix actuel de vente de l'énergie.",
+                    "buy_cost_entity_id": "Identifiant de l'entité qui indique le prix actuel d'achat de l'énergie.",
                     "sell_tax_percent_entity_id": "Le pourcentage de taxe de revente de l'énergie (0 à 100)",
                     "smooth_production": "Si coché, la production solaire sera lissée pour éviter les variations brutales",
-                    "battery_soc_entity_id": "Etat de charge de la batterie en %. Si vous n'avez pas de batterie, laissez vide",
-                    "battery_charge_power_entity_id": "L'entity_id qui mesure la charger nette de la batterie instantanée. Doit-être exprimé en watts, être positif si la batterie se décharge et négatif si la batterie charge. Laissez vide si vous n'avez pas de batterie solaire.",
-                    "raz_time": "Heure de remise à zéro des compteurs de temps passés. Devrait être avant la première exposition au soleil mais pas trop tôt pour laisser du temps à l'activation de nuit"
+                    "battery_soc_entity_id": "État de charge de la batterie, en %. Si vous n'avez pas de batterie, laissez ce champ vide.",
+                    "battery_charge_power_entity_id": "L'entity_id qui mesure la puissance nette instantanée de la batterie. Elle doit être exprimée en watts, positive lorsque la batterie se décharge et négative lorsqu'elle charge. Laissez ce champ vide si vous n'avez pas de batterie solaire.",
+                    "raz_time": "Heure de remise à zéro des compteurs de fonctionnement. Choisissez une heure antérieure à la première production solaire, mais suffisamment tardive pour permettre les activations nocturnes."
                 }
             },
             "device": {
@@ -48,39 +48,39 @@
                 "description": "Donnez les paramètres de l'équipement",
                 "data": {
                     "name": "Nom",
-                    "entity_id": "Entity id",
+                    "entity_id": "Identifiant d'entité",
                     "power_max": "Puissance maximale",
                     "measured_power_entity_id": "Capteur de puissance mesurée",
                     "active_switch_is_override": "Considérer l'action sur le switch Active comme une reprise en main",
-                    "check_usable_template": "Template d'utilisabilité",
-                    "check_active_template": "Template d'activation",
-                    "duration_min": "Durée mininale d'allumage",
-                    "duration_stop_min": "Durée mininale d'extinction",
+                    "check_usable_template": "Template de disponibilité",
+                    "check_active_template": "Template d'état actif",
+                    "duration_min": "Durée minimale de fonctionnement",
+                    "duration_stop_min": "Durée minimale d'arrêt",
                     "action_mode": "Mode d'action",
                     "activation_service": "Service d'activation",
                     "deactivation_service": "Service d'extinction",
                     "battery_soc_threshold": "Seuil de charge de la batterie",
                     "max_on_time_per_day_min": "Temps max par jour",
                     "min_on_time_per_day_min": "Temps min par jour",
-                    "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
-                    "offpeak_time": "Heure creuse"
+                    "max_on_time_offpeak_min": "Durée maximale de forçage en heures creuses",
+                    "offpeak_time": "Début des heures creuses"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
-                    "entity_id": "Entity id de l'équipement à piloter",
+                    "entity_id": "Identifiant de l'entité à piloter",
                     "power_max": "La puissance maximale de l'équipement lorsqu'il est activé",
                     "measured_power_entity_id": "Optionnel. Capteur mesurant la consommation réelle de l'équipement en W ou kW (ex : prise connectée). Utilisé uniquement pour afficher la consommation réelle dans la carte : l'algorithme continue d'utiliser la puissance configurée comme budget.",
                     "active_switch_is_override": "Utilisé seulement si le switch 'Respecter les changements manuels' est activé. Coché : allumer ou éteindre le switch 'Active' de Solar Optimizer est respecté comme une reprise en main manuelle. Décoché (par défaut) : c'est une simple commande que l'algorithme peut annuler à sa prochaine décision. Un changement fait sur l'équipement lui-même est toujours respecté comme une reprise en main.",
-                    "check_usable_template": "Le template pour vérifier si l'équipement est utilisable. Exemple `True ` ou `states('sensor.my_sensor') | float > 10` (n'oubliez pas les doubles accolades)",
-                    "check_active_template": "Le template pour vérifier si un équipement est actif. Laissez le vide pour les simples switch ou apparentés. Exemple `is_state_attr('sensor.my_sensor', 'hvac_mode', 'heat')` (avec les doubles accolades)",
+                    "check_usable_template": "Template indiquant si l'équipement peut être utilisé. Exemples : `{{ True }}` ou `{{ states('sensor.mon_capteur') | float > 10 }}`.",
+                    "check_active_template": "Template indiquant si l'équipement est actif. Laissez ce champ vide pour les interrupteurs et appareils similaires dont l'état `on`/`off` suffit. Exemple : `{{ is_state('climate.mon_climatiseur', 'heat') }}`.",
                     "duration_min": "La durée minimale d'allumage de l'équipement en minutes",
-                    "duration_stop_min": "La durée minimale d'extinction de l'équipement en minutes",
-                    "action_mode": "Le mode d'action. `service` pour appeler un service ou `event` pour envoyer un événement afin de l'allumer ou de l'éteindre",
+                    "duration_stop_min": "Durée minimale d'arrêt de l'équipement, en minutes.",
+                    "action_mode": "Le mode d'action : `action_call` pour appeler un service ou `event` pour envoyer un événement afin d'allumer ou d'éteindre l'équipement",
                     "activation_service": "Le service pour allumer l'équipement. Exemple `switch/turn_on` ou `climate/set_hvac_mode/hvac_mode:cool`",
-                    "deactivation_service": "Le service pour éteindre l'équipement. Exemple `switch/turn_off` ou `climate/set_hvac_mode/hvac_mode:off`. Laissez vide pour les équipements qui se désactivent tout seul",
+                    "deactivation_service": "Service utilisé pour arrêter l'équipement. Exemples : `switch/turn_off` ou `climate/set_hvac_mode/hvac_mode:off`. Laissez ce champ vide si l'équipement s'arrête de lui-même.",
                     "battery_soc_threshold": "Le seuil de charge de la batterie pour activer l'équipement",
-                    "max_on_time_per_day_min": "Le temps maximum par jour en état allumé en minutes. Si le temps minimum n'est pas atteint pendant la journée, il sera activé pendant l'heure creuse à concurrence du temps maximum",
-                    "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
+                    "max_on_time_per_day_min": "Durée maximale quotidienne de fonctionnement, en minutes. Si la durée minimale n'est pas atteinte pendant la journée, l'équipement pourra être activé en heures creuses, dans la limite de cette durée maximale.",
+                    "min_on_time_per_day_min": "Durée minimale quotidienne de fonctionnement, en minutes. Si elle n'est pas atteinte, l'équipement pourra être activé en heures creuses.",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
                     "offpeak_time": "L'heure de début des heures creuses au format HH:MM"
                 }
@@ -90,18 +90,18 @@
                 "description": "Donnez les paramètres de l'équipement avec puissance variable",
                 "data": {
                     "name": "Nom",
-                    "entity_id": "Entity id",
+                    "entity_id": "Identifiant d'entité",
                     "power_max": "Puissance maximale",
                     "power_min": "Puissance minimale",
                     "power_step": "Pas de puissance",
-                    "check_usable_template": "Template d'utilisabilité",
-                    "check_active_template": "Template d'activation",
-                    "duration_min": "Durée mininale d'allumage",
-                    "duration_stop_min": "Durée mininale d'extinction",
+                    "check_usable_template": "Template de disponibilité",
+                    "check_active_template": "Template d'état actif",
+                    "duration_min": "Durée minimale de fonctionnement",
+                    "duration_stop_min": "Durée minimale d'arrêt",
                     "action_mode": "Mode d'action",
                     "activation_service": "Service d'activation",
                     "deactivation_service": "Service d'extinction",
-                    "power_entity_id": "Entity id du capteur de puissance",
+                    "power_entity_id": "Identifiant de l'entité de puissance",
                     "measured_power_entity_id": "Capteur de puissance mesurée",
                     "active_switch_is_override": "Considérer l'action sur le switch Active comme une reprise en main",
                     "duration_power_min": "Durée de changement de puissance",
@@ -110,32 +110,32 @@
                     "battery_soc_threshold": "Seuil de charge de la batterie",
                     "max_on_time_per_day_min": "Temps max par jour",
                     "min_on_time_per_day_min": "Temps min par jour",
-                    "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
+                    "max_on_time_offpeak_min": "Durée maximale de forçage en heures creuses",
                     "offpeak_power": "Puissance pendant les heures creuses",
-                    "offpeak_time": "Heure creuse"
+                    "offpeak_time": "Début des heures creuses"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
-                    "entity_id": "Entity id de l'équipement",
+                    "entity_id": "Identifiant de l'entité à piloter",
                     "power_max": "La puissance maximale de l'équipement lorsqu'il est activé",
                     "power_min": "La puissance minimale de l'équipement lorsqu'il est activé",
                     "power_step": "Le pas de puissance pour l'équipement",
-                    "check_usable_template": "Le template pour vérifier si l'équipement est utilisable. Exemple `True ` ou `states('sensor.my_sensor') | float > 10` (n'oubliez pas les doubles accolades)",
-                    "check_active_template": "The template to check if the device is active. Keep it empty for switch type device or apparented. Example `is_state_attr('sensor.my_sensor', 'hvac_mode', 'heat')` (with double accolades)",
+                    "check_usable_template": "Template indiquant si l'équipement peut être utilisé. Exemples : `{{ True }}` ou `{{ states('sensor.mon_capteur') | float > 10 }}`.",
+                    "check_active_template": "Template indiquant si l'équipement est actif. Laissez ce champ vide pour les interrupteurs et appareils similaires dont l'état `on`/`off` suffit. Exemple : `{{ is_state('climate.mon_climatiseur', 'heat') }}`.",
                     "duration_min": "La durée minimale de l'équipement lorsqu'il est allumé en minutes",
                     "duration_stop_min": "La durée minimale de l'équipement lorsqu'il est éteint en minutes",
-                    "action_mode": "Le mode d'action. `service` pour appeler un service ou `event` pour envoyer un événement afin de l'allumer ou de l'éteindre",
+                    "action_mode": "Le mode d'action : `action_call` pour appeler un service ou `event` pour envoyer un événement afin d'allumer ou d'éteindre l'équipement",
                     "activation_service": "Le service pour allumer l'équipement. Exemple `switch/turn_on` ou `climate/set_hvac_mode/hvac_mode:cool`",
                     "deactivation_service": "Le service pour éteindre l'équipement. Exemple `switch/turn_off` ou `climate/set_hvac_mode/hvac_mode:off`",
-                    "power_entity_id": "L'entity id du capteur de puissance",
+                    "power_entity_id": "Identifiant de l'entité qui gère la puissance",
                     "measured_power_entity_id": "Optionnel. Capteur mesurant la consommation réelle de l'équipement en W ou kW (ex : prise connectée). Utilisé uniquement pour afficher la consommation réelle dans la carte : l'algorithme continue d'utiliser la puissance configurée comme budget.",
                     "active_switch_is_override": "Utilisé seulement si le switch 'Respecter les changements manuels' est activé. Coché : allumer ou éteindre le switch 'Active' de Solar Optimizer est respecté comme une reprise en main manuelle. Décoché (par défaut) : c'est une simple commande que l'algorithme peut annuler à sa prochaine décision. Un changement fait sur l'équipement lui-même est toujours respecté comme une reprise en main.",
                     "duration_power_min": "La durée minimale de chaque changement de puissance en minutes",
                     "change_power_service": "Le service utilisé pour changer la puissance. Exemple `number/set_value`",
-                    "convert_power_divide_factor": "Le facteur de division pour convertir la puissance en unités de l'équipement. Si la conversion de la puissance en ampère, le diviseur doit être 220",
-                    "battery_soc_threshold": "Le seuil de charge de la batterie pour   activer l'équipement",
-                    "max_on_time_per_day_min": "Le temps maximum par jour en état allumé en minutes. Si le temps minimum n'est pas atteint pendant la journée, il sera activé pendant l'heure creuse à concurrence du temps maximum",
-                    "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
+                    "convert_power_divide_factor": "Facteur de division utilisé pour convertir la puissance dans l'unité attendue par l'équipement. Pour convertir des watts en ampères, utilisez la tension applicable (par exemple 230 V en monophasé).",
+                    "battery_soc_threshold": "Seuil minimal de charge de la batterie requis pour que l'équipement soit utilisable.",
+                    "max_on_time_per_day_min": "Durée maximale quotidienne de fonctionnement, en minutes. Si la durée minimale n'est pas atteinte pendant la journée, l'équipement pourra être activé en heures creuses, dans la limite de cette durée maximale.",
+                    "min_on_time_per_day_min": "Durée minimale quotidienne de fonctionnement, en minutes. Si elle n'est pas atteinte, l'équipement pourra être activé en heures creuses.",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
                     "offpeak_power": "Puissance explicitement envoyée pendant le forçage en heures creuses. Vaut power_max par défaut et doit respecter la plage et le pas de puissance configurés.",
                     "offpeak_time": "L'heure de début des heures creuses au format HH:MM"
@@ -145,7 +145,7 @@
         "error": {
             "format_time_invalid": "Le format de l'heure doit être HH:MM",
             "invalid_value": "La valeur est invalide ou incompatible avec les limites de l'équipement",
-            "invalid_offpeak_duration": "La durée maximale heures creuses doit être comprise entre les durées minimale et maximale quotidiennes"
+            "invalid_offpeak_duration": "La durée maximale de fonctionnement forcé en heures creuses doit être comprise entre les durées minimale et maximale quotidiennes."
         }
     },
     "options": {
@@ -158,14 +158,14 @@
                     "device_type": "Type d'équipement"
                 },
                 "data_description": {
-                    "device_type": "Simple équipement de type on/off ou équipement avec gestion de la puissance variable"
+                    "device_type": "Équipement simple (marche/arrêt) ou équipement à puissance variable"
                 }
             },
             "device_central": {
                 "title": "Paramètres communs",
                 "description": "Donnez les paramètres communs",
                 "data": {
-                    "refresh_period_sec": "Période de rafraichissement",
+                    "refresh_period_sec": "Période de rafraîchissement",
                     "power_consumption_entity_id": "Consommation nette",
                     "power_production_entity_id": "Production solaire",
                     "subscribe_to_events": "Recalculer à chaque changement de la consommation ou de la production",
@@ -173,22 +173,22 @@
                     "buy_cost_entity_id": "Prix d'achat de l'énergie",
                     "sell_tax_percent_entity_id": "Pourcentage de taxe de revente",
                     "smooth_production": "Lisser la production solaire",
-                    "battery_soc_entity_id": "Etat de charge de la batterie",
+                    "battery_soc_entity_id": "État de charge de la batterie",
                     "battery_charge_power_entity_id": "Puissance de charge nette de la batterie",
                     "raz_time": "Heure de remise à zéro"
                 },
                 "data_description": {
-                    "refresh_period_sec": "Période de rafraichissement en secondes. Attention des calculs lourds sont effectués à chaque période. Ne pas rafraichir trop souvent",
-                    "power_consumption_entity_id": "l'entity_id du capteur de consommation nette. La consommation nette doit être négative si l'énergie est exportée vers le réseau.",
-                    "power_production_entity_id": "l'entity_id du capteur de production d'énergie solaire. Doit être positif ou nul",
-                    "subsribe_to_events": "Si coché, le calcul sera effectué à chaque changement de la consommation ou de la production. Attention à la charge CPU dans ce cas",
-                    "sell_cost_entity_id": "L'entity_id qui contient le prix actuel de vente de l'énergie.",
-                    "buy_cost_entity_id": "L'entity_id qui contient le prix actuel d'achat de l'énergie.",
+                    "refresh_period_sec": "Période de rafraîchissement, en secondes. Des calculs exigeants sont effectués à chaque période : évitez de choisir une valeur trop faible.",
+                    "power_consumption_entity_id": "Identifiant de l'entité qui mesure la consommation nette. Sa valeur doit être négative lorsque de l'énergie est exportée vers le réseau.",
+                    "power_production_entity_id": "Identifiant de l'entité qui mesure la production solaire. Sa valeur doit être positive ou nulle.",
+                    "subscribe_to_events": "Si cette option est activée, le calcul est relancé à chaque changement de la consommation ou de la production. Cela peut augmenter la charge du processeur.",
+                    "sell_cost_entity_id": "Identifiant de l'entité qui indique le prix actuel de vente de l'énergie.",
+                    "buy_cost_entity_id": "Identifiant de l'entité qui indique le prix actuel d'achat de l'énergie.",
                     "sell_tax_percent_entity_id": "Le pourcentage de taxe de revente de l'énergie (0 à 100)",
                     "smooth_production": "Si coché, la production solaire sera lissée pour éviter les variations brutales",
-                    "battery_soc_entity_id": "Etat de charge de la batterie en %. Si vous n'avez pas de batterie, laissez vide",
-                    "battery_charge_power_entity_id": "L'entity_id qui mesure la charger nette de la batterie instantanée. Doit-être exprimé en watts, être positif si la batterie se décharge et négatif si la batterie charge. Laissez vide si vous n'avez pas de batterie solaire.",
-                    "raz_time": "Heure de remise à zéro des compteurs de temps passés. Devrait être avant la première exposition au soleil mais pas trop tôt pour laisser du temps à l'activation de nuit"
+                    "battery_soc_entity_id": "État de charge de la batterie, en %. Si vous n'avez pas de batterie, laissez ce champ vide.",
+                    "battery_charge_power_entity_id": "L'entity_id qui mesure la puissance nette instantanée de la batterie. Elle doit être exprimée en watts, positive lorsque la batterie se décharge et négative lorsqu'elle charge. Laissez ce champ vide si vous n'avez pas de batterie solaire.",
+                    "raz_time": "Heure de remise à zéro des compteurs de fonctionnement. Choisissez une heure antérieure à la première production solaire, mais suffisamment tardive pour permettre les activations nocturnes."
                 }
             },
             "device": {
@@ -196,39 +196,39 @@
                 "description": "Donnez les paramètres de l'équipement",
                 "data": {
                     "name": "Nom",
-                    "entity_id": "Entity id",
+                    "entity_id": "Identifiant d'entité",
                     "power_max": "Puissance maximale",
                     "measured_power_entity_id": "Capteur de puissance mesurée",
                     "active_switch_is_override": "Considérer l'action sur le switch Active comme une reprise en main",
-                    "check_usable_template": "Template d'utilisabilité",
-                    "check_active_template": "Template d'activation",
-                    "duration_min": "Durée mininale d'allumage",
-                    "duration_stop_min": "Durée mininale d'extinction",
+                    "check_usable_template": "Template de disponibilité",
+                    "check_active_template": "Template d'état actif",
+                    "duration_min": "Durée minimale de fonctionnement",
+                    "duration_stop_min": "Durée minimale d'arrêt",
                     "action_mode": "Mode d'action",
                     "activation_service": "Service d'activation",
                     "deactivation_service": "Service d'extinction",
                     "battery_soc_threshold": "Seuil de charge de la batterie",
                     "max_on_time_per_day_min": "Temps max par jour",
                     "min_on_time_per_day_min": "Temps min par jour",
-                    "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
-                    "offpeak_time": "Heure creuse"
+                    "max_on_time_offpeak_min": "Durée maximale de forçage en heures creuses",
+                    "offpeak_time": "Début des heures creuses"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
-                    "entity_id": "Entity id de l'équipement à piloter",
+                    "entity_id": "Identifiant de l'entité à piloter",
                     "power_max": "La puissance maximale de l'équipement lorsqu'il est activé",
                     "measured_power_entity_id": "Optionnel. Capteur mesurant la consommation réelle de l'équipement en W ou kW (ex : prise connectée). Utilisé uniquement pour afficher la consommation réelle dans la carte : l'algorithme continue d'utiliser la puissance configurée comme budget.",
                     "active_switch_is_override": "Utilisé seulement si le switch 'Respecter les changements manuels' est activé. Coché : allumer ou éteindre le switch 'Active' de Solar Optimizer est respecté comme une reprise en main manuelle. Décoché (par défaut) : c'est une simple commande que l'algorithme peut annuler à sa prochaine décision. Un changement fait sur l'équipement lui-même est toujours respecté comme une reprise en main.",
-                    "check_usable_template": "Le template pour vérifier si l'équipement est utilisable. Exemple `True ` ou `states('sensor.my_sensor') | float > 10` (n'oubliez pas les doubles accolades)",
-                    "check_active_template": "Le template pour vérifier si un équipement est actif. Laissez le vide pour les simples switch ou apparentés. Exemple `is_state_attr('sensor.my_sensor', 'hvac_mode', 'heat')` (avec les doubles accolades)",
+                    "check_usable_template": "Template indiquant si l'équipement peut être utilisé. Exemples : `{{ True }}` ou `{{ states('sensor.mon_capteur') | float > 10 }}`.",
+                    "check_active_template": "Template indiquant si l'équipement est actif. Laissez ce champ vide pour les interrupteurs et appareils similaires dont l'état `on`/`off` suffit. Exemple : `{{ is_state('climate.mon_climatiseur', 'heat') }}`.",
                     "duration_min": "La durée minimale d'allumage de l'équipement en minutes",
                     "duration_stop_min": "La durée minimale d'extinction de l'équipement en minutes",
-                    "action_mode": "Le mode d'action. `service` pour appeler un service ou `event` pour envoyer un événement afin de l'allumer ou de l'éteindre",
+                    "action_mode": "Le mode d'action : `action_call` pour appeler un service ou `event` pour envoyer un événement afin d'allumer ou d'éteindre l'équipement",
                     "activation_service": "Le service pour allumer l'équipement. Exemple `switch/turn_on` ou `climate/set_hvac_mode/hvac_mode:cool`",
                     "deactivation_service": "Le service pour éteindre l'équipement. Exemple `switch/turn_off` ou `climate/set_hvac_mode/hvac_mode:off`. Laissez vide pour les équipements qui se désactivent tout seul",
                     "battery_soc_threshold": "Le seuil de charge de la batterie pour activer l'équipement",
-                    "max_on_time_per_day_min": "Le temps maximum par jour en état allumé en minutes. Si le temps minimum n'est pas atteint pendant la journée, il sera activé pendant l'heure creuse à concurrence du temps maximum",
-                    "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
+                    "max_on_time_per_day_min": "Durée maximale quotidienne de fonctionnement, en minutes. Si la durée minimale n'est pas atteinte pendant la journée, l'équipement pourra être activé en heures creuses, dans la limite de cette durée maximale.",
+                    "min_on_time_per_day_min": "Durée minimale quotidienne de fonctionnement, en minutes. Si elle n'est pas atteinte, l'équipement pourra être activé en heures creuses.",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
                     "offpeak_time": "L'heure de début des heures creuses au format HH:MM"
                 }
@@ -238,18 +238,18 @@
                 "description": "Donnez les paramètres de l'équipement avec puissance variable",
                 "data": {
                     "name": "Nom",
-                    "entity_id": "Entity id",
+                    "entity_id": "Identifiant d'entité",
                     "power_max": "Puissance maximale",
                     "power_min": "Puissance minimale",
                     "power_step": "Pas de puissance",
-                    "check_usable_template": "Template d'utilisabilité",
-                    "check_active_template": "Template d'activation",
-                    "duration_min": "Durée mininale d'allumage",
-                    "duration_stop_min": "Durée mininale d'extinction",
+                    "check_usable_template": "Template de disponibilité",
+                    "check_active_template": "Template d'état actif",
+                    "duration_min": "Durée minimale de fonctionnement",
+                    "duration_stop_min": "Durée minimale d'arrêt",
                     "action_mode": "Mode d'action",
                     "activation_service": "Service d'activation",
                     "deactivation_service": "Service d'extinction",
-                    "power_entity_id": "Entity id du capteur de puissance",
+                    "power_entity_id": "Identifiant de l'entité de puissance",
                     "measured_power_entity_id": "Capteur de puissance mesurée",
                     "active_switch_is_override": "Considérer l'action sur le switch Active comme une reprise en main",
                     "duration_power_min": "Durée de changement de puissance",
@@ -258,32 +258,32 @@
                     "battery_soc_threshold": "Seuil de charge de la batterie",
                     "max_on_time_per_day_min": "Temps max par jour",
                     "min_on_time_per_day_min": "Temps min par jour",
-                    "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
-                    "offpeak_power": "Puissance pendant les heures creuses",
-                    "offpeak_time": "Heure creuse"
+                    "max_on_time_offpeak_min": "Durée maximale de forçage en heures creuses",
+                    "offpeak_power": "Consigne de puissance en heures creuses",
+                    "offpeak_time": "Début des heures creuses"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
-                    "entity_id": "Entity id de l'équipement",
+                    "entity_id": "Identifiant de l'entité à piloter",
                     "power_max": "La puissance maximale de l'équipement lorsqu'il est activé",
                     "power_min": "La puissance minimale de l'équipement lorsqu'il est activé",
                     "power_step": "Le pas de puissance pour l'équipement",
-                    "check_usable_template": "Le template pour vérifier si l'équipement est utilisable. Exemple `True ` ou `states('sensor.my_sensor') | float > 10` (n'oubliez pas les doubles accolades)",
-                    "check_active_template": "The template to check if the device is active. Keep it empty for switch type device or apparented. Example `is_state_attr('sensor.my_sensor', 'hvac_mode', 'heat')` (with double accolades)",
+                    "check_usable_template": "Template indiquant si l'équipement peut être utilisé. Exemples : `{{ True }}` ou `{{ states('sensor.mon_capteur') | float > 10 }}`.",
+                    "check_active_template": "Template indiquant si l'équipement est actif. Laissez ce champ vide pour les interrupteurs et appareils similaires dont l'état `on`/`off` suffit. Exemple : `{{ is_state('climate.mon_climatiseur', 'heat') }}`.",
                     "duration_min": "La durée minimale de l'équipement lorsqu'il est allumé en minutes",
                     "duration_stop_min": "La durée minimale de l'équipement lorsqu'il est éteint en minutes",
-                    "action_mode": "Le mode d'action. `service` pour appeler un service ou `event` pour envoyer un événement afin de l'allumer ou de l'éteindre",
+                    "action_mode": "Le mode d'action : `action_call` pour appeler un service ou `event` pour envoyer un événement afin d'allumer ou d'éteindre l'équipement",
                     "activation_service": "Le service pour allumer l'équipement. Exemple `switch/turn_on` ou `climate/set_hvac_mode/hvac_mode:cool`",
                     "deactivation_service": "Le service pour éteindre l'équipement. Exemple `switch/turn_off` ou `climate/set_hvac_mode/hvac_mode:off`",
-                    "power_entity_id": "L'entity id du capteur de puissance",
+                    "power_entity_id": "Identifiant de l'entité qui gère la puissance",
                     "measured_power_entity_id": "Optionnel. Capteur mesurant la consommation réelle de l'équipement en W ou kW (ex : prise connectée). Utilisé uniquement pour afficher la consommation réelle dans la carte : l'algorithme continue d'utiliser la puissance configurée comme budget.",
                     "active_switch_is_override": "Utilisé seulement si le switch 'Respecter les changements manuels' est activé. Coché : allumer ou éteindre le switch 'Active' de Solar Optimizer est respecté comme une reprise en main manuelle. Décoché (par défaut) : c'est une simple commande que l'algorithme peut annuler à sa prochaine décision. Un changement fait sur l'équipement lui-même est toujours respecté comme une reprise en main.",
                     "duration_power_min": "La durée minimale de chaque changement de puissance en minutes",
                     "change_power_service": "Le service utilisé pour changer la puissance. Exemple `number/set_value`",
-                    "convert_power_divide_factor": "Le facteur de division pour convertir la puissance en unités de l'équipement. Si la conversion de la puissance en ampère, le diviseur doit être 220",
-                    "battery_soc_threshold": "Le seuil de charge de la batterie pour   activer l'équipement",
-                    "max_on_time_per_day_min": "Le temps maximum par jour en état allumé en minutes. Si le temps minimum n'est pas atteint pendant la journée, il sera activé pendant l'heure creuse à concurrence du temps maximum",
-                    "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
+                    "convert_power_divide_factor": "Facteur de division pour convertir la puissance dans l'unité attendue par l'équipement. Pour convertir des watts en ampères, le diviseur doit correspondre à la tension utilisée.",
+                    "battery_soc_threshold": "Seuil minimal de charge de la batterie requis pour que l'équipement soit utilisable.",
+                    "max_on_time_per_day_min": "Durée maximale quotidienne de fonctionnement, en minutes. Si la durée minimale n'est pas atteinte pendant la journée, l'équipement pourra être activé en heures creuses, dans la limite de cette durée maximale.",
+                    "min_on_time_per_day_min": "Durée minimale quotidienne de fonctionnement, en minutes. Si elle n'est pas atteinte, l'équipement pourra être activé en heures creuses.",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
                     "offpeak_power": "Puissance explicitement envoyée pendant le forçage en heures creuses. Vaut power_max par défaut et doit respecter la plage et le pas de puissance configurés.",
                     "offpeak_time": "L'heure de début des heures creuses au format HH:MM"
@@ -300,14 +300,14 @@
         "device_type": {
             "options": {
                 "central_config": "Configuration commune",
-                "device_type": "Equipement normal de type on/off",
-                "powered_device_type": "Equipement avec puissance variable"
+                "device_type": "Équipement standard (marche/arrêt)",
+                "powered_device_type": "Équipement à puissance variable"
             }
         },
         "action_mode": {
             "options": {
-                "action_call": "Appel d'action",
-                "event": "Evènement"
+                "action_call": "Appel de service",
+                "event": "Événement"
             }
         }
     },

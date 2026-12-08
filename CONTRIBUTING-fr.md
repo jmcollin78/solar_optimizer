@@ -1,61 +1,56 @@
-# Consignes de contribution
+# Guide de contribution
 
-Contribuer à ce projet doit être aussi simple et transparent que possible, que ce soit :
+Contribuer à ce projet doit être aussi simple et transparent que possible, qu'il s'agisse de :
 
-- Signaler un bug
+- Signaler un bogue
 - Discuter de l'état actuel du code
-- Soumettre un correctif
-- Proposer de nouvelles fonctionnalités
+- Proposer un correctif
+- Suggérer une nouvelle fonctionnalité
 
-## Github est utilisé pour tout
+## GitHub centralise les échanges
 
-Github est utilisé pour héberger du code, pour suivre les problèmes et les demandes de fonctionnalités, ainsi que pour accepter les demandes d'extraction.
+GitHub héberge le code, permet de suivre les bogues et les demandes de fonctionnalités, et sert à soumettre les pull requests.
 
-Les demandes d'extraction sont le meilleur moyen de proposer des modifications à la base de code.
+Les pull requests sont le meilleur moyen de proposer des modifications à la base de code.
 
-1. Fourchez le dépôt et créez votre branche à partir de `master`.
-2. Si vous avez modifié quelque chose, mettez à jour la documentation.
-3. Assurez-vous que votre code peluche (en utilisant du noir).
-4. Testez votre contribution.
-5. Émettez cette pull request !
+1. Créez un fork du dépôt, puis créez votre branche à partir de `master`.
+2. Si vous modifiez le projet, mettez la documentation à jour.
+3. Vérifiez le formatage de votre code avec [Black](https://github.com/ambv/black).
+4. Testez vos modifications.
+5. Soumettez une pull request.
 
-## Toutes les contributions que vous ferez seront sous la licence logicielle MIT
+## Toute contribution est soumise à la licence MIT
 
-En bref, lorsque vous soumettez des modifications de code, vos soumissions sont considérées comme étant sous la même [licence MIT](http://choosealicense.com/licenses/mit/) qui couvre le projet. N'hésitez pas à contacter les mainteneurs si cela vous préoccupe.
+En soumettant des modifications de code, vous acceptez que vos contributions soient régies par la même [licence MIT](http://choosealicense.com/licenses/mit/) que le projet. Si cela vous pose question, n'hésitez pas à contacter les responsables du projet.
 
-## Signaler les bogues en utilisant les [issues] de Github (../../issues)
+## Signaler un bogue dans les [issues GitHub](../../issues)
 
-Les problèmes GitHub sont utilisés pour suivre les bogues publics.
-Signalez un bogue en [ouvrant un nouveau problème](../../issues/new/choose) ; C'est si facile!
+Les issues GitHub servent à suivre les bogues accessibles au public. Pour signaler un bogue, [ouvrez une nouvelle issue](../../issues/new/choose).
 
-## Rédiger des rapports de bogue avec des détails, un arrière-plan et un exemple de code
+## Rédiger des rapports de bogue détaillés
 
-Les **rapports de bogues géniaux** ont tendance à avoir :
+Un bon rapport de bogue comprend généralement :
 
-- Un résumé rapide et/ou un historique
-- Étapes à reproduire
-   - Être spécifique!
-   - Donnez un exemple de code si vous le pouvez.
-- Ce à quoi vous vous attendiez arriverait
-- Que se passe-t-il réellement
-- Notes (y compris éventuellement pourquoi vous pensez que cela pourrait se produire, ou des choses que vous avez essayées qui n'ont pas fonctionné)
+- Un résumé rapide et/ou le contexte du problème
+- Les étapes permettant de reproduire le problème
+  - Soyez précis.
+  - Ajoutez un exemple de code si possible.
+- Le résultat attendu
+- Le résultat observé
+- Toute remarque utile, par exemple la cause que vous soupçonnez ou les solutions déjà essayées
 
-Les gens *adorent* les rapports de bogues approfondis. Je ne plaisante même pas.
+Les rapports détaillés sont très appréciés : ils facilitent la compréhension et la résolution des problèmes.
 
-## Utilisez un style de codage cohérent
+## Respecter un style de code cohérent
 
-Utilisez [black](https://github.com/ambv/black) pour vous assurer que le code suit le style.
+Utilisez [Black](https://github.com/ambv/black) pour formater le code selon le style du projet.
 
-## Testez votre modification de code
+## Tester vos modifications
 
-Ce composant personnalisé est basé sur les meilleures pratiques décrites ici [modèle d'intégration_blueprint](https://github.com/custom-components/integration_blueprint).
+Ce composant personnalisé s'appuie sur les bonnes pratiques décrites dans le [modèle d'intégration](https://github.com/custom-components/integration_blueprint).
 
-Il est livré avec un environnement de développement dans un conteneur, facile à lancer
-si vous utilisez Visual Studio Code. Avec ce conteneur, vous aurez un stand alone
-Instance de Home Assistant en cours d'exécution et déjà configurée avec le inclus
-[`.devcontainer/configuration.yaml`](./.devcontainer/configuration.yaml)
-déposer.
+Un environnement de développement dans un conteneur est fourni et peut être lancé facilement avec Visual Studio Code. Il comprend une instance autonome de Home Assistant, déjà configurée à l'aide du fichier [`.devcontainer/configuration.yaml`](./.devcontainer/configuration.yaml).
 
 ## Licence
 
-En contribuant, vous acceptez que vos contributions soient autorisées sous sa licence MIT.
+En contribuant, vous acceptez que vos contributions soient couvertes par la licence MIT du projet.
