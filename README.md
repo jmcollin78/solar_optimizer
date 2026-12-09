@@ -241,6 +241,8 @@ You need to specify the following attributes:
 
 The `check_active_template` field tells Solar Optimizer whether the device is actually active. Leave it blank when the entity's `on` / `off` state directly represents activity. Otherwise, provide a template that returns `True` for the configured active mode.
 
+In Home Assistant's configuration forms, `check_usable_template` and `check_active_template` use the native template editor, with multiline input and autocomplete.
+
 | Domain                                                  | Recommended `check_active_template` value                                                                                                                       |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `switch`, `input_boolean`, `light`, `humidifier`, `fan` | Leave blank when the `on` state means the device is active.                                                                                                     |

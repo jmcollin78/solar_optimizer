@@ -76,8 +76,8 @@ managed_device_schema = vol.Schema(
         vol.Optional(CONF_MEASURED_POWER_ENTITY_ID): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=SENSOR_DOMAIN, device_class="power")
         ),
-        vol.Optional(CONF_CHECK_USABLE_TEMPLATE, default="{{ True }}"): str,
-        vol.Optional(CONF_CHECK_ACTIVE_TEMPLATE): str,
+        vol.Optional(CONF_CHECK_USABLE_TEMPLATE, default="{{ True }}"): selector.TemplateSelector(),
+        vol.Optional(CONF_CHECK_ACTIVE_TEMPLATE): selector.TemplateSelector(),
         vol.Optional(CONF_DURATION_MIN, default="60"): selector.NumberSelector(selector.NumberSelectorConfig(min=0.0, max=1440, step=0.1, mode=selector.NumberSelectorMode.BOX)),
         vol.Optional(CONF_DURATION_STOP_MIN): selector.NumberSelector(selector.NumberSelectorConfig(min=0.0, max=1440, step=0.1, mode=selector.NumberSelectorMode.BOX)),
         vol.Optional(CONF_ACTION_MODE, default=CONF_ACTION_MODE_ACTION): selector.SelectSelector(
@@ -129,8 +129,8 @@ power_managed_device_schema = vol.Schema(
         vol.Optional(CONF_MEASURED_POWER_ENTITY_ID): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=SENSOR_DOMAIN, device_class="power")
         ),
-        vol.Optional(CONF_CHECK_USABLE_TEMPLATE, default="{{ True }}"): str,
-        vol.Optional(CONF_CHECK_ACTIVE_TEMPLATE): str,
+        vol.Optional(CONF_CHECK_USABLE_TEMPLATE, default="{{ True }}"): selector.TemplateSelector(),
+        vol.Optional(CONF_CHECK_ACTIVE_TEMPLATE): selector.TemplateSelector(),
         vol.Optional(CONF_DURATION_MIN, default="60"): selector.NumberSelector(selector.NumberSelectorConfig(min=0.0, max=1440, step=0.1, mode=selector.NumberSelectorMode.BOX)),
         vol.Optional(CONF_DURATION_STOP_MIN): selector.NumberSelector(selector.NumberSelectorConfig(min=0.0, max=1440, step=0.1, mode=selector.NumberSelectorMode.BOX)),
         vol.Optional(CONF_DURATION_POWER_MIN): selector.NumberSelector(selector.NumberSelectorConfig(min=0.0, max=1440, step=0.1, mode=selector.NumberSelectorMode.BOX)),
