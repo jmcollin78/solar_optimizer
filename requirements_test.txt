@@ -2,9 +2,7 @@
 -r requirements_dev.txt
 aiodiscover
 ulid_transform
-pytest>=9.0.3
+pytest
 coverage
 pytest-asyncio
-pytest-homeassistant-custom-component==0.13.375
-pytest-timeout>=2.4.0
-pytest-xdist>=3.8.0
+pytest-homeassistant-custom-component

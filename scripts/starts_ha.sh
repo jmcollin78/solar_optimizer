@@ -6,12 +6,6 @@ set -x
 cd "$(dirname "$0")/.."
 pwd
 
-# Home Assistant installs runtime dependencies into Python's user site. Create
-# it before the first Home Assistant process starts so it is available for
-# imports when those dependencies are installed during startup.
-user_site="$(python3 -m site --user-site)"
-mkdir -p "$user_site"
-
 # Create config dir if not present
 if [[ ! -d "${PWD}/config" ]]; then
     mkdir -p "${PWD}/config"
