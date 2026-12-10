@@ -10,14 +10,14 @@
 
 - [Qu'est-ce que Solar Optimizer ?](#quest-ce-que-solar-optimizer-)
 - [Comment fonctionne-t-elle ?](#comment-fonctionne-t-elle-)
-  - [Anti-bagot](#anti-bagot)
+  - [Anti-cyclage](#anti-cyclage)
   - [Utilisabilité](#utilisabilité)
   - [Priorisation des équipements](#priorisation-des-équipements)
   - [Respecter les changements manuels](#respecter-les-changements-manuels)
   - [Réglage des coûts d'achat et de revente](#réglage-des-coûts-dachat-et-de-revente)
 - [Installation](#installation)
   - [Procédure de migration d'une version 2.x vers la 3.x](#procédure-de-migration-dune-version-2x-vers-la-3x)
-  - [HACS installation (recommendé)](#hacs-installation-recommendé)
+  - [Installation avec HACS (recommandée)](#installation-avec-hacs-recommandée)
   - [Installation manuelle](#installation-manuelle)
 - [La configuration](#la-configuration)
   - [Configurer l'intégration pour la première fois](#configurer-lintégration-pour-la-première-fois)
@@ -32,7 +32,7 @@
     - [Commande d'une climatisation](#commande-dune-climatisation)
     - [Commande du preset d'une climatisation](#commande-du-preset-dune-climatisation)
     - [Commande d'un chauffe-eau](#commande-dun-chauffe-eau)
-    - [Commande d'un deshumidificateur](#commande-dun-deshumidificateur)
+    - [Commande d'un déshumidificateur](#commande-dun-déshumidificateur)
     - [Commande pour une lampe](#commande-pour-une-lampe)
     - [Commande pour une lampe dimmable](#commande-pour-une-lampe-dimmable)
   - [Configurer l'algorithme en mode avancé](#configurer-lalgorithme-en-mode-avancé)
@@ -73,42 +73,43 @@
 >   - **Blocs fermés par défaut** : tous les blocs équipement sont fermés au premier chargement. L'état ouvert/fermé de chaque bloc est persisté dans le `localStorage` du navigateur.
 
 # Qu'est-ce que Solar Optimizer ?
-Cette intégration va vous permettre de maximiser l'utilisation de votre production solaire. Vous lui déléguez le contrôle de vos équipements dontl'activation peut être différée dans le temps (chauffe-eau, pompe de piscine, charge de véhicle électrique, lave-vaisselle, lave-linge, etc) et elle s'occupe de les lancer lorsque la puissance produite est suffisante.
+Cette intégration vous permet de maximiser l'utilisation de votre production solaire. Vous lui déléguez le contrôle des équipements dont l'activation peut être différée (chauffe-eau, pompe de piscine, recharge de véhicule électrique, lave-vaisselle, lave-linge, etc.) ; elle les met en marche lorsque la puissance produite est suffisante.
 
-Elle tente en permanence de minimiser l'import et l'export d'énergie en démarrant, stoppant, modifiant la puissance allouée à un équipement.
+Elle tente en permanence de minimiser les importations et les exportations d'énergie en démarrant ou en arrêtant les équipements, ou en ajustant leur puissance.
 
 2 types d'équipements sont gérés :
-1. les équipements commandés par un switch (un service d'une manière générale) qui ont une puissance consommée fixe et pré-déterminée,
-2. les équipements dont la puissance de consommation est réglable (Tesla, Robotdyn). En réglant la puissance allouée à ces équipements, Solar Optimizer aligne la consommation sur la production au plus près.
+1. les équipements commandés par un switch (ou, plus généralement, par un service) et dont la consommation électrique est fixe et prédéterminée ;
+2. les équipements dont la consommation est réglable (Tesla, Robotdyn). En ajustant leur puissance, Solar Optimizer rapproche autant que possible la consommation de la production.
 
 L'idéal est d'avoir au moins un équipement dont la puissance est ajustable dans la liste des équipements gérés par Solar Optimizer.
 
 # Comment fonctionne-t-elle ?
 Le fonctionnement est le suivant :
-1. à interval régulier (paramétrable), l'algorithme simule des modifications des états des équipements (allumé / éteint / puissance allouée) et calcule un coût de cette configuration. Globalement le coût est le `a * puissance_importée + b * puissance_exportée`. La coefficients a et b sont calculés en fonction du cout de l'électricité au moment du calcul,
-2. l'algorithme garde la meilleure configuration (celle qui a un cout minimum) et cherche d'autres solutions, jusqu'à ce qu'un minimum soit atteint.
-3. la meilleure configuration est alors appliquée.
+1. À intervalles réguliers (paramétrables), l'algorithme simule des changements d'état des équipements (marche/arrêt ou puissance allouée) et calcule le coût de chaque configuration. En simplifiant, ce coût est égal à `a * puissance_importée + b * puissance_exportée`, où les coefficients `a` et `b` dépendent du prix de l'électricité au moment du calcul.
+2. L'algorithme conserve la configuration de coût minimal et en recherche d'autres jusqu'à ce qu'il trouve un minimum.
+3. La meilleure configuration est ensuite appliquée.
 
 L'algorithme utilisé est un algorithme de type recuit simulé dont vous trouverez une description ici : https://fr.wikipedia.org/wiki/Recuit_simul%C3%A9
 
 Avant d'appliquer le résultat, Solar Optimizer examine le plan complet. Si au moins un équipement doit être arrêté, il commande les arrêts prévus mais n'allume aucun autre équipement pendant ce cycle, y compris lorsqu'une activation forcée en heures creuses était prévue. Les allumages sont recalculés au cycle habituel suivant depuis les états observés : ils ne sont ni rejoués automatiquement ni soumis à l'attente d'une nouvelle mesure globale. Le remplacement d'une charge par une autre peut donc demander au moins un cycle supplémentaire. `measured_power_entity_id` reste optionnelle et réservée à l'affichage. Cette règle porte sur les transitions marche/arrêt ; une variation de consigne d'un équipement qui reste actif n'est pas considérée comme un allumage ou un arrêt.
 
-## Anti-bagot
-Pour éviter les effets de bagottements d'un cycle à l'autre, un délai minimal d'activation est paramétrable par équipements : `duration_min`. Par exemple : un chauffe-eau doit être activé au moins une heure pour que l'allumage soit utile, la charge d'une voiture électrique doit durer au moins deux heures, ...
-De façon similaire, une durée minimale de désactivation peut être spécifiée dans le paramètre `duration_stop_min`.
+## Anti-cyclage
+Pour éviter les allumages et extinctions répétés d'un cycle à l'autre, une durée minimale de fonctionnement peut être définie pour chaque équipement avec `duration_min`. Par exemple, un chauffe-eau doit rester allumé au moins une heure pour que son activation soit utile, et la recharge d'une voiture électrique peut devoir durer au moins deux heures.
+
+De même, le paramètre `duration_stop_min` permet de définir une durée minimale d'arrêt.
 
 ## Utilisabilité
-A chaque équipement configuré est associé une entité de type switch nommé `enable` qui permet d'autoriser l'algorithme à utiliser l'équipement. Si je veux forcer la chauffe du ballon d'eau chauffe, je mets son switch sur off. L'algorithme ne le regardera donc pas, le chauffe-eau repasse en manuel, non géré par Solar Optimizer.
+À chaque équipement configuré est associée une entité de type switch nommée `enable`, qui autorise ou non l'algorithme à utiliser cet équipement. Pour chauffer le ballon d'eau chaude manuellement, par exemple, désactivez ce switch : l'algorithme ignorera alors l'équipement et Solar Optimizer ne le pilotera plus.
 
-Par ailleurs, il est possible de définir une règle d'utilisabilité des équipements. Par exemple, si la voiture est chargée à plus de 90%, l'algorithme considère que l'équipement qui pilote la charge de la voiture doit être éteint. Cette régle est définit sous la forme d'un template configurable qui vaut True si l'équipement est utilisable.
+Il est également possible de définir une règle de disponibilité pour chaque équipement. Par exemple, si la voiture est chargée à plus de 90 %, l'algorithme peut considérer que l'équipement qui gère sa recharge n'est plus utilisable. Cette règle prend la forme d'un template configurable qui renvoie `True` lorsque l'équipement peut être utilisé.
 
-Si une batterie est spécifiée lors du paramétrage de l'intégration et si le seuil `battery_soc_threshold` est spécifié, l'équipement ne sera utilisable que si le soc (pourcentage de charge de la batterie) est supérieur ou égal au seuil.
+Si une batterie est configurée dans l'intégration et que le seuil `battery_soc_threshold` est défini, l'équipement ne sera utilisable que si le niveau de charge (SOC) de la batterie est supérieur ou égal à ce seuil.
 
-Un temps d'utilisation maximal journalier est paramétrable en facultatif. Si il est valorisé et si la durée d'utilisation de l'équipement est dépasée, alors l'équipement ne sera pas utilisable par l'algorithme et laisse donc de la puissance pour les autres équipements.
+Une durée maximale d'utilisation quotidienne peut être configurée. Lorsqu'elle est atteinte, l'équipement n'est plus utilisable par l'algorithme, ce qui laisse davantage de puissance aux autres équipements.
 
-Un temps d'utilisation minimal journalier est aussi paramétrable en facultatif. Ce paramètre permet d'assurer que l'équipement sera allumé pendant une certaine durée minimale. Vous spécifiez à quelle heure commence les heures creuses, (`offpeak_time`) et la durée minimale en minutes (`min_on_time_per_day_min`). Si à l'heure indiquée par `offpeak_time`, la durée minimale d'activation n'a pas été atteinte, alors l'équipement est activé jusqu'au changement de jour (paramètrable dans l'intégration et 05:00 par défaut) ou jusqu'à ce que le maximum d'utilisation soit atteint (`max_on_time_per_day_min`) ou pendant toute la durée des heures creuses si `max_on_time_per_day_min` n'est pas précisé. Vous assurez ainsi que le chauffe-eau ou la voiture sera chargée le lendemain matin même si la production solaire n'a pas permise de recharger l'appareil. A vous d'inventer les usages de cette fonction.
+Une durée minimale de fonctionnement quotidienne peut également être configurée. Elle garantit une durée minimale de marche. Vous définissez l'heure de début des heures creuses (`offpeak_time`) et la durée minimale en minutes (`min_on_time_per_day_min`). Si cette durée n'est pas atteinte au début des heures creuses, l'équipement peut être activé jusqu'au début de la nouvelle journée (réglable dans l'intégration, 05:00 par défaut), jusqu'à ce que la durée maximale quotidienne soit atteinte (`max_on_time_per_day_min`) ou, en l'absence de maximum, pendant toute la période d'heures creuses. Cela permet, par exemple, d'assurer au chauffe-eau une durée minimale de fonctionnement et de garantir un temps de recharge suffisant pour la voiture avant le lendemain matin, même si la production solaire n'a pas suffi.
 
-Ces 5 règles permettent à l'algorithme de ne commander que ce qui est réellement utile à un instant t. Ces règles sont ré-évaluées à chaque cycle.
+Ces règles permettent à l'algorithme de ne piloter que les équipements réellement utiles à un instant donné. Elles sont réévaluées à chaque cycle.
 
 ## Priorisation des équipements
 La gestion de la priorité est décrite [ici](#la-gestion-de-la-priorité).
@@ -121,22 +122,23 @@ Chaque équipement a un switch **Respecter les changements manuels** (`switch.re
 - **Activé** : un changement manuel de l'équipement est respecté. Par exemple, quelqu'un allume la pompe de la piscine depuis son propre interrupteur pour aller se baigner : Solar Optimizer la laisse allumée au lieu de l'éteindre au cycle suivant. L'équipement est mis en pause (une *reprise en main manuelle*, indiquée par `binary_sensor.solar_optimizer_override_<name>`) jusqu'à ce qu'il revienne à l'état voulu par Solar Optimizer, l'heure de remise à zéro (`raz_time`), la réactivation du switch Enable, l'appel de l'action [clear\_override](#clear_override), ou la désactivation de ce switch.
 - Allumer ou éteindre `switch.solar_optimizer_<name>` (le switch **Active**) est par défaut une simple commande, que l'algorithme peut annuler à sa prochaine décision. Cochez **Considérer l'action sur le switch Active comme une reprise en main** dans la configuration de l'équipement pour la respecter aussi comme une reprise en main manuelle.
 
-Le switch conserve son état après un redémarrage. Pour l'activer, ouvrez la page de l'équipement (**Paramètres > Appareils et services > Solar Optimizer**, puis l'équipement), ou affichez-le dans la carte (cf. [Utilisation de la carte officielle](#utilisation-de-la-carte-officielle)).
+Ce switch conserve son état après un redémarrage. Pour l'activer, ouvrez la page de l'équipement (**Paramètres > Appareils et services > Solar Optimizer**, puis sélectionnez l'équipement), ou affichez-le dans la carte (voir [Utilisation de la carte officielle](#utilisation-de-la-carte-officielle)).
 
 ## Réglage des coûts d'achat et de revente
-Le comportement de l'algorithme est fortement influencé par les valeurs des capteurs "coût du kWh importé" et "coût du kWh exporté". En effet, l'algorithme va calculer le "coût fictif" d'une combinaison d'allumage / extinction / puissance voulue des équipemenets pilotés.
-Si ces 2 valeurs sont égales alors le coût d'un import du réseau de 500 w sera le même que le coût d'un export vers le réseau de 500 w. Donc SO pourra soit rejeter les 500 w (sous-consommation), soit importer 500w (sur-consommation), si la puissance produite le permet.
+Le comportement de l'algorithme dépend fortement des valeurs des capteurs de **coût du kWh importé** et de **coût du kWh exporté**. Il calcule le coût théorique de différentes combinaisons d'états (marche/arrêt) et de puissances demandées aux équipements pilotés.
 
-Les valeurs des sensors de couts de revente et d'achat doivent être réglées comme suit:
+Si ces deux valeurs sont égales, importer 500 W du réseau coûte autant qu'y exporter 500 W. L'algorithme considère donc ces deux situations comme équivalentes, sous réserve de la puissance disponible.
 
-1. si elles sont égales, SO acceptera autant d'import que d'export. Ca "coute" la même chose pour lui d'exporter 500 w que d'importer 500 w,
-2. si cout d'achat est très supérieur à cout de revente, SO va minimiser l'achat mais va potentiellement exporter plus (énergie perdue),
-3. si cout de revente >> cout d'achat, c'est le contraire, SO va minimiser la revente et donc potentiellement importer plus (et donc la facture augmente)
+Les valeurs des capteurs de coût d'achat et de revente doivent être réglées comme suit :
 
-👉 Si vous ne voulez aucun import (ie achat) : dans ce cas vous devez mettre un coût d'achat >> cout de revente,
-👉 Pour ceux qui ont des contrats d'auto-consommation sans revente, tout ce qui est rejetté est perdu donc vous pouvez avoir intérêt à minimiser les rejets quitte à acheter un plus plus. Pour cette configuration, le coût de revente >> coût d'achat.
+1. Si elles sont égales, SO traite de la même manière l'importation et l'exportation : importer 500 W lui « coûte » autant qu'exporter 500 W.
+2. Si le coût d'achat est très supérieur au coût de revente, SO minimise les achats, au risque d'exporter davantage d'énergie.
+3. Si le coût de revente est très supérieur au coût d'achat, SO minimise les exportations et peut importer davantage, ce qui augmente la facture.
 
-De mon coté j'ai mis les vraies valeurs de cout d'achat (qui varie selon le jour, l'heure : abonnement Tempo) et le vrai cout de revente qui est de 13cts le kWh. Donc si mon cout d'achat devient faible (heure creuse en bleu), je peux importer plus, si le cout d'achat est très fort (heure pleines rouge), je n'aurai pas d'import du tout. C'est bien ce que je veux dans mon cas - mais ce n'est que mon cas et parce-que j'ai un contrat de revente à 13 cts/kWh.
+👉 Si vous voulez éviter toute importation depuis le réseau, définissez un coût d'achat très supérieur au coût de revente.
+👉 Avec un contrat d'autoconsommation sans revente, l'énergie exportée est perdue. Il peut donc être intéressant de réduire les exportations, quitte à importer un peu plus. Dans ce cas, définissez un coût de revente très supérieur au coût d'achat.
+
+De mon côté, j'utilise les tarifs réels d'achat (qui varient selon le jour et l'heure avec mon contrat Tempo) et le tarif réel de revente, soit 13 centimes par kWh. Lorsque le coût d'achat est faible (heures creuses bleues), je peux importer davantage ; lorsqu'il est élevé (heures pleines rouges), je ne veux aucune importation. Ce réglage correspond à mon contrat de revente à 13 centimes/kWh et peut ne pas convenir à votre situation.
 
 **⚠️ ATTENTION** : les coûts ne doivent pas être nuls !
 
@@ -145,23 +147,23 @@ De mon coté j'ai mis les vraies valeurs de cout d'achat (qui varie selon le jou
 ## Procédure de migration d'une version 2.x vers la 3.x
 La version 3.0.0 amène une IHM de configuration qui permet d'ajouter facilement des nouveaux équipements à contrôler et de changer facilement leur configuration.
 
-Cette procédure, ne doit être déroulée que si vous avez déjà installée et configurée une version 2.x.
+Cette procédure ne s'applique que si vous avez déjà installé et configuré une version 2.x.
 
 L'installation de la v 3.0.0 impose de recréer tous les équipements via l'IHM et de supprimer la configuration du fichier `configuration.yaml`. La procédure à suivre est la suivante, elle doit être suivie scrupuleusement :
-1. allez dans Paramètres / Intégration, sélectionnez "Solar Optimizer" et supprimez l'appareil "Solar Optimizer". L'intégration "Solar Optimizer" ne doit plus être visible,
-2. supprimez la configuration qui est dans votre fichier `configuration.yaml`,
-3. lancez HACS, recherchez "Solar Optimizer" et faite l'installation de la version 3.0.0,
-4. Allez dans Paramètres / Intégration et cliquez sur "Ajouter une intégration" et sélectionnez "Solar optimizer",
-5. Vous arrivez sur la page de configuration des paramètres communs décrites [ici](#configurer-lintégration-pour-la-première-fois)
+1. Si Solar Optimizer apparaît dans **Paramètres > Appareils et services**, supprimez son entrée de configuration.
+2. Supprimez la configuration de Solar Optimizer de votre fichier `configuration.yaml`.
+3. Dans HACS, recherchez « Solar Optimizer » et installez la version 3.0.0.
+4. Dans **Paramètres > Appareils et services**, sélectionnez **Ajouter une intégration**, puis « Solar Optimizer ».
+5. La page de configuration des paramètres communs s'affiche ; elle est décrite [ici](#configurer-lintégration-pour-la-première-fois).
 
 
-## HACS installation (recommendé)
+## Installation avec HACS (recommandée)
 
 1. Installez [HACS](https://hacs.xyz/). De cette façon, vous obtenez automatiquement les mises à jour.
-2. Ajoutez ce repository Github en tant que repository personnalisé dans les paramètres HACS.
-3. recherchez et installez "Solar Optimizer" dans HACS et cliquez sur "installer".
+2. Ajoutez ce dépôt GitHub comme dépôt personnalisé dans les paramètres de HACS.
+3. Recherchez « Solar Optimizer » dans HACS et installez-le.
 4. Redémarrez Home Assistant.
-5. Ensuite, vous pouvez ajouter l'intégration de Solar Optimizer dans la page d'intégration. Vous ne pouvez installer qu'une seule intégration Solar Optimizer.
+5. Ajoutez ensuite l'intégration Solar Optimizer depuis la page des intégrations. Une seule instance de Solar Optimizer peut être installée.
 
 ## Installation manuelle
 Une installation manuelle est possible. Elle n'est pas recommandée et donc elle ne sera pas décrite ici.
@@ -173,30 +175,30 @@ Lors de l'ajout de l'intégration Solar Optimizer, la page de paramétrage des p
 ![common configuration page](images/config-common-parameters.png)
 
 Vous devez spécifier :
-1. **une période de rafraichissement** en secondes. Plus la période est courte et plus le suivi sera précis mais plus la charge du votre serveur sera importante ; les calculs sont en effet gourmands en charge CPU. 5 minutes (donc 300 sec) est une bonne valeur moyenne,
-2. le sensor qui donne **la consommation nette instantanée** du logement (elle doit être négative si la production dépasse la consommation). Ce chiffre est indiqué en Watt,
-3. le sensor qui donne **la production photovoltaïque instantanée** en Watt aussi (elle est forcément positive ou nulle),
-4. un sensor ou input_number qui donne **le cout du kwh importé** (requis: nombre strictement positif),
-5. un sensor ou input_number qui donne **le prix du kwh exporté** (requis: nombre strictement positif). On peut utiliser la même valeur/sensor que l'importée si pas de contrat de revente. Ne pas mettre 0 sinon ça fausse trop l'algorithme,
-6. un sensor ou input_number qui donne **la valeur de la taxe applicable sur les kwh exportée** en pourcentage (chiffre positif ou 0 si vous ne revendez pas ou ne connaissez pas cette valeur). Cette valeur dépend de votre contrat. Elle n'est pas déterminante dans l'algorithme donc une valeur de 0 est tout à fait adaptée,
-7. un sensor facultatif qui donne **l'état de charge d'une éventuelle batterie solaire** en pourcentage. Si vous n'avez pas de batterie dans votre installation solaire, laissez ce champ vide,
-8. un sensor qui donne la **puissance nette instantanée de charge de la batterie**. Elle doit être exprimée en watt et doit être négative si la batterie charge et positive si la batterie se décharge. Cette valeur sera ajoutée à la puissance net consommée. Si la puissance consommée nette est de -1000 w (vente de 1000 w) mais que la batterie charge de -500 w, cela veut dire que le surplus utilisable par l'algorithme est de 1500 w.
-9. **l'heure de début de journée**. A cette heure les compteurs d'uitlisation des équipements sont remis à zéro. La valeur par défaut est 05:00. Pour bien faire, elle doit être avant la première production et le plus tard possible pour les activations en heures creuses.
+1. **Une période de rafraîchissement**, en secondes. Plus elle est courte, plus le suivi est précis, mais plus la charge du serveur augmente, car les calculs sollicitent le processeur. Une période de 5 minutes (300 secondes) constitue un bon compromis.
+2. Le capteur qui fournit **la consommation nette instantanée** du logement, en watts. Sa valeur doit être négative lorsque la production dépasse la consommation.
+3. Le capteur qui fournit **la production photovoltaïque instantanée**, également en watts. Sa valeur doit être positive ou nulle.
+4. Un capteur ou un `input_number` indiquant **le coût du kWh importé** (obligatoire, valeur strictement positive).
+5. Un capteur ou un `input_number` indiquant **le prix du kWh exporté** (obligatoire, valeur strictement positive). Sans contrat de revente, vous pouvez reprendre le capteur ou la valeur du coût d'importation. N'indiquez pas 0, car cela fausserait l'algorithme.
+6. Un capteur ou un `input_number` indiquant **le taux de taxe applicable aux kWh exportés**, en pourcentage (valeur positive ou 0 si vous ne revendez pas d'énergie ou ne connaissez pas ce taux). Cette valeur dépend de votre contrat et n'est pas déterminante pour l'algorithme ; 0 convient donc également.
+7. Éventuellement, un capteur indiquant **le niveau de charge de la batterie solaire**, en pourcentage. Si votre installation n'a pas de batterie, laissez ce champ vide.
+8. Un capteur indiquant **la puissance nette instantanée de charge de la batterie**, en watts. Sa valeur doit être négative lorsque la batterie charge et positive lorsqu'elle se décharge. Elle est ajoutée à la puissance nette consommée : par exemple, une consommation nette de −1 000 W et une charge de batterie de −500 W donnent un surplus de 1 500 W pour l'algorithme.
+9. **L'heure de début de journée**, à laquelle les compteurs d'utilisation des équipements sont remis à zéro. La valeur par défaut est 05:00. Choisissez une heure antérieure à la première production solaire, mais aussi tardive que possible pour permettre les activations nocturnes en heures creuses.
 
 
-A part l'état de charge de la batterie solaire, ces informations sont nécessaires à l'algorithme pour fonctionner, elles sont donc toutes obligatoires. Le fait que ce soit des sensor ou input_number permet d'avoir des valeurs qui sont réévaluées à chaque cycle. En conséquence le passage en heure creuse peut modifier le calcul et donc les états des équipements puisque l'import devient moins cher. Donc tout est dynamique et recalculé à chaque cycle.
+À l'exception du niveau de charge de la batterie, ces informations sont indispensables au fonctionnement de l'algorithme. Les capteurs et les entités `input_number` permettent de réévaluer les valeurs à chaque cycle. Ainsi, le début des heures creuses peut modifier le coût de l'importation et donc l'état des équipements : tout est recalculé dynamiquement à chaque cycle.
 
 ## Configurer les équipements
-Chaque équipements pilotable doit ensuite être configuré en ajoutant une nouvelle intégration via la bouton "Ajouter un équipement" disponible dans la page de l'intégration :
+Chaque équipement pilotable doit ensuite être configuré en sélectionnant **Ajouter un équipement** sur la page de l'intégration :
 
 ![common configuration page](images/config-add-device.png)
 
-Le menu suivant s'affiche alors vous permettant de choisir un équipement simple qui va fonctionner en on/off ou un équipement dont la puissance est variable (pour suivre la puissance disponible) :
+Le menu suivant vous permet de choisir un équipement simple (marche/arrêt) ou un équipement à puissance variable, afin d'adapter sa consommation à la puissance disponible :
 
 ![device type](images/config-device-type.png)
 
 ### Configurer un équipement simple (on/off)
-Un équipement simple est un commande uniquement par un allumage / extinction (un switch). Si l'algorithme décide de l'allumer, l'équipement est allumé et sinon il est éteint. Il se configure de la façon suivante :
+Un équipement simple est commandé uniquement par une mise en marche ou un arrêt (un switch). Si l'algorithme décide de l'activer, il est mis en marche ; sinon, il est arrêté. Configurez-le comme suit :
 
 ![simple device configuration](images/config-simple-device.png)
 
@@ -204,19 +206,19 @@ Vous devez spécifier les attributs suivant :
 
 | attribut                      | valable pour                            | signification                                                                                                                                                                                                                                | exemple                                               | commentaire                                                                                                                                                                                                                                         |
 | ----------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                        | tous                                    | Le nom de l'équipement.                                                                                                                                                                                                                      | VMC sous-sol                                          | Le nom est utilisé pour nommé les entités de cet équipement.                                                                                                                                                                                        |
-| `entity_id`                   | tous                                    | l'entity id de l'équipement à commander                                                                                                                                                                                                      | switch.vmc_sous_sol                                   | Peut être un `switch`, un `input_boolean`, un `humidifier`, un `climate`, un `fan`, un `select`, un `light` ou un `water_heater`. Si l'entité n'est pas un `switch`, les champs `activation_service` et `deactivation_service` doivent être adaptés |
-| `device_power` or `power_max` | tous                                    | la puissance maximale consommée par l'équipement lorsqu'il est allumé en watts                                                                                                                                                               | 250                                                   | -                                                                                                                                                                                                                                                   |
-| `check_usable_template`       | tous                                    | Un template qui vaut True si l'équipement pourra être utilisé par Solar Optimizer. Un template commence par {{ et doit se terminer par }}.                                                                                                   | {{ is_state('cover.porte_garage_garage', 'closed') }} | Dans l'exemple, Sonar Optimizer n'essayera pas de commander la "VMC sous-sol" si la porte du garage est ouverte. Laissez {{ True }} si vous ne vous servez pas de ce champ                                                                          |
-| `active_template`             | tous                                    | Un template qui vaut True si l'équipement si l'équipement est actif. Un template commence par {{ et doit se terminer par }}. Ce template n'est pas nécessaire si l'état allumé est 'on' (switch, light, humidifier)                          | {{ is_state('climate.clim_salon', 'cool') }}          | Dans l'exemple, l'équipement de type `climate` sera vu par Solar Optimizer comme actif si son état est `cool`. Laissez vide pour les équipements pour lesquels l'état par défaut 'on' / 'off' est valable (les switchs et input_boolean)            |
-| `duration_min`                | tous                                    | La durée en minute minimale d'activation                                                                                                                                                                                                     | 60                                                    | La VMC sous-sol s'allumera toujours pour une heure au minimum                                                                                                                                                                                       |
-| `duration_stop_min`           | tous                                    | La durée en minute minimale de desactivation. Vaut `duration_min` si elle n'est pas précisée                                                                                                                                                 | 15                                                    | La VMC sous-sol s'éteindra toujours pour 15 min au minimum                                                                                                                                                                                          |
-| `action_mode`                 | tous                                    | le mode d'action pour allumer ou éteindre l'équipement. Peut être "action_call" ou "event" (*)                                                                                                                                               | action_call                                           | "action_call" indique que l'équipement s'allume et s'éteint via une action. Cf. ci-dessous. "event" indique qu'un évènement est envoyé lorsque l'état doit changer. Cf. (*)                                                                         |
-| `activation_service`          | uniquement si action_mode="action_call" | le service a appeler pour activer l'équipement sous la forme "domain/service[/parameter:value]". Ce template doit être adapté pour tous les équipements qui ne sont pas des switchs                                                          | switch/turn_on                                        | l'activation déclenchera le service "switch/turn_on" sur l'entité "entity_id". La syntaxe acceptée est la suivante : domain/action[/parameter:value]                                                                                                |
-| `deactivation_service`        | uniquement si action_mode="action_call" | le service a appeler pour désactiver l'équipement sous la forme "domain/service[/parameter:value]". Ce template doit être adapté pour tous les devices qui ne sont pas des switchs                                                           | switch/turn_off                                       | la désactivation déclenchera le service "switch/turn_off" sur l'entité "entity_id". La syntaxe acceptée est la suivante : domain/action[/parameter:value]                                                                                           |
-| `battery_soc_threshold`       | tous                                    | le pourcentage minimal de charge de la batterie pour que l'équipement soit utilisable                                                                                                                                                        | 30                                                    | Dans cet exemple, l'équipement ne sera utilisable par l'algorithme si la batterie solaire n'est pas chargée à au moins 30%. Nécessite le renseignement de l'entité d'état de charge de la batterie dans les paramètres communs. Cf. ci-dessus.      |
-| `max_on_time_per_day_min`     | tous                                    | le nombre de minutes maximal en position allumé pour cet équipement. Au delà, l'équipement n'est plus utilisable par l'algorithme                                                                                                            | 10                                                    | L'équipement sera allumé au maximum 10 minutes par jour                                                                                                                                                                                             |
-| `min_on_time_per_day_min`     | tous                                    | le nombre de minutes minimale en position allumé pour cet équipement. Si lors du démarrage des heures creuses, ce minimum n'est pas atteint alors l'équipement sera allumé à concurrence du début de journée ou du `max_on_time_per_day_min` | 5                                                     | L'équipement est sera allumé au minimum 5 minutes par jour ; soit pendant la production solaire, soit pendant les heures creuses                                                                                                                    |
+| `name`                        | tous                                    | Nom de l'équipement.                                                                                                                                                                                                                         | VMC sous-sol                                          | Ce nom sert à identifier les entités de l'équipement.                                                                                                                                                                                               |
+| `entity_id`                   | tous                                    | Identifiant de l'entité à piloter.                                                                                                                                                                                                           | `switch.vmc_sous_sol`                                 | Peut être un `switch`, un `input_boolean`, un `humidifier`, un `climate`, un `fan`, un `select`, un `light` ou un `water_heater`. Si l'entité n'est pas un `switch`, adaptez `activation_service` et `deactivation_service`.                         |
+| `device_power` ou `power_max` | tous                                    | Puissance maximale consommée par l'équipement lorsqu'il est allumé, en watts.                                                                                                                                                                | 250                                                   | -                                                                                                                                                                                                                                                   |
+| `check_usable_template`       | tous                                    | Template qui renvoie `True` si Solar Optimizer peut utiliser l'équipement.                                                                                                                        | `{{ is_state('cover.porte_garage', 'closed') }}` | Dans cet exemple, Solar Optimizer ne pilotera pas la VMC du sous-sol si la porte du garage est ouverte. Utilisez `{{ True }}` si vous n'avez pas besoin de cette condition. |
+| `check_active_template`       | tous                                    | Template qui renvoie `True` si l'équipement est actif. Il est inutile lorsque l'état `on`/`off` reflète directement son activité.                                                                 | `{{ is_state('climate.clim_salon', 'cool') }}` | Dans cet exemple, le climatiseur est considéré comme actif lorsque son état est `cool`. Laissez le champ vide pour les équipements dont l'état `on`/`off` suffit. |
+| `duration_min`                | tous                                    | Durée minimale de fonctionnement, en minutes.                                                                                                                                                                                                | 60                                                    | La VMC du sous-sol restera allumée pendant au moins une heure.                                                                                                                                                                                      |
+| `duration_stop_min`           | tous                                    | Durée minimale d'arrêt, en minutes. Cette valeur est égale à `duration_min` si elle n'est pas précisée.                                                                                                                                      | 15                                                    | La VMC du sous-sol restera éteinte pendant au moins 15 minutes avant de redémarrer.                                                                                                                                                                |
+| `action_mode`                 | tous                                    | Mode d'action utilisé pour allumer ou éteindre l'équipement : `action_call` ou `event` (*).                                                                                                                                                  | `action_call`                                         | `action_call` appelle un service ; `event` émet un événement lorsque l'état doit changer. Voir (*) ci-dessous.                                                                                                                                   |
+| `activation_service`          | si `action_mode="action_call"`         | Service à appeler pour activer l'équipement, au format `domaine/service[/paramètre:valeur]`. À adapter si l'équipement n'est pas un switch.                                                                                                   | `switch/turn_on`                                      | Le service `switch/turn_on` est appelé sur l'entité indiquée par `entity_id`.                                                                                                                                                                       |
+| `deactivation_service`        | si `action_mode="action_call"`         | Service à appeler pour désactiver l'équipement, au format `domaine/service[/paramètre:valeur]`. À adapter si l'équipement n'est pas un switch.                                                                                                 | `switch/turn_off`                                     | Le service `switch/turn_off` est appelé sur l'entité indiquée par `entity_id`.                                                                                                                                                                     |
+| `battery_soc_threshold`       | tous                                    | Niveau minimal de charge de la batterie requis pour que l'équipement soit utilisable, en pourcentage.                                                                                                                                         | 30                                                    | L'équipement ne sera pas utilisé si la batterie solaire est chargée à moins de 30 %. L'entité de niveau de charge doit être configurée dans les paramètres communs. Voir ci-dessus.                                                                   |
+| `max_on_time_per_day_min`     | tous                                    | Durée maximale quotidienne de fonctionnement de l'équipement, en minutes. Une fois cette limite atteinte, l'algorithme ne l'utilise plus.                                                                                                    | 10                                                    | L'équipement fonctionnera au maximum 10 minutes par jour.                                                                                                                                                                                          |
+| `min_on_time_per_day_min`     | tous                                    | Durée minimale quotidienne de fonctionnement de l'équipement, en minutes. Si elle n'est pas atteinte au début des heures creuses, l'équipement est activé selon les limites quotidiennes.                                                      | 5                                                     | L'équipement fonctionnera au moins 5 minutes par jour, pendant la production solaire ou les heures creuses.                                                                                                                                         |
 | `measured_power_entity_id`    | tous (optionnel)                        | Un capteur qui mesure la puissance réellement consommée par l'équipement, en W ou kW (ex : prise connectée)                                                                                                                                  | sensor.lave_linge_puissance                           | Affichage seulement : la carte montre la puissance mesurée dans la barre et le graphique de puissance, avec la puissance configurée en pointillés. L'algorithme continue d'utiliser `power_max` comme budget.                                       |
 | `active_switch_is_override`   | tous (optionnel, décoché par défaut)    | Seulement si le switch **Respecter les changements manuels** est activé : allumer ou éteindre `switch.solar_optimizer_<name>` est respecté comme une reprise en main manuelle.                                                               | coché                                                 | Décoché : le switch Active est une simple commande que l'algorithme peut annuler. Un changement fait sur l'équipement lui-même est toujours respecté.                                                                                               |
 | `offpeak_time`                | tous                                    | L'heure de début des heures creuses au format hh:mm                                                                                                                                                                                          | 22:00                                                 | L'équipement pourra être allumé à 22h00 si la production de la journée n'a pas été suffisante                                                                                                                                                       |
@@ -232,12 +234,12 @@ Dans les formulaires de configuration de Home Assistant, les champs `check_usabl
 | `switch`, `input_boolean`, `light`, `humidifier`, `fan` | Laisser vide si l'état `on` signifie que l'équipement est actif.                                                                                                    |
 | `climate` avec un mode HVAC                             | `{{ is_state('climate.mon_appareil', 'heat') }}` ou le mode choisi, par exemple `cool`.                                                                             |
 | `climate` avec un preset                                | `{{ is_state_attr('climate.mon_appareil', 'preset_mode', 'boost') }}` ou le preset choisi.                                                                          |
-| `water_heater`                                          | `{{ is_state('water_heater.mon_chauffe_eau', 'high_demand') }}` ou le mode d'activation choisi. Les modes disponibles dépendent de l'intégration.                   |
+| `water_heater`                                          | `{{ is_state('water_heater.mon_chauffe_eau', 'eco') }}` ou le mode d'activation choisi. Les modes disponibles dépendent de l'intégration.                             |
 | `select`                                                | `{{ is_state('select.mon_appareil', 'option_active') }}` avec l'option sélectionnée comme état actif.                                                               |
 | `button`                                                | Utiliser l'entité qui reflète l'activité réelle, par exemple `{{ is_state('binary_sensor.mon_appareil_actif', 'on') }}`. Un bouton n'a pas d'état actif persistant. |
 
 ## Configurer un équipement avec une puissance variable
-Ce type d'équipement permet moduler la puissance consommée par l'équipement en fonction de la production solaire et de ce que décide l'algorithme. Vous avez ainsi une sorte de routeur solaire logiciel qui permet, par exemple, de moduler la charge d'une voiture électrique avec uniquement le surplus de production.
+Ce type d'équipement permet de moduler sa consommation en fonction de la production solaire et des décisions de l'algorithme. Il joue le rôle d'un routeur solaire logiciel et peut, par exemple, moduler la recharge d'une voiture électrique pour n'utiliser que le surplus de production.
 
 ### Forçage en heures creuses
 
@@ -255,15 +257,15 @@ Lorsque le forçage heures creuses est effectif, l'équipement reste actif ou es
 
 Lorsqu'un template est utilisé, Solar Optimizer valide sa valeur actuelle à l'enregistrement lorsque cela est possible, puis la contrôle de nouveau à chaque utilisation.
 
-Tous les paramètres décrits [ici](#configurer-un-équipement-simple-onoff) s'applique et douvent être complétés par ceux-ci :
+Tous les paramètres décrits [ici](#configurer-un-équipement-simple-onoff) s'appliquent ; ajoutez-y les paramètres suivants :
 
 | attribut                      | valable pour                    | signification                                                 | exemple                                                  | commentaire                                                                                                                                                                                                                                                                                                                                                                                        |
 | ----------------------------- | ------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `power_entity_id`             | équipement à puissance variable | l'entity_id de l'entité gérant la puissance                   | `number.tesla_charging_amps`                             | Le changement de puissance se fera par un appel du service `change_power_service` sur cette entité. Elle peut être un `number`, un `input_number`, un `fan` ou une `light`. Si l'entité n'est pas un `number`, le champ `change_power_service` doit être adaptés.                                                                                                                                  |
-| `power_min`                   | équipement a puissance variable | La puissance minimale en watt de l'équipement                 | 100                                                      | Lorsque la consigne de puissance passe en dessous de cette valeur, l'équipement sera éteint par l'appel du `deactivation_service`. Ce paramètre fonctionne avec `power_max` pour définir l'interval possible de variation de la puissance                                                                                                                                                          |
-| `power_step`                  | équipement a puissance variable | Le pas de puissance en watt                                   | 10                                                       | Pour une voiture mettre 230 (230 v x 1 A).<br/>Pour une entité `light` mettre `power_max / 255`<br/>Pour une entité `fan` mettre `power_max / 100`                                                                                                                                                                                                                                                 |
-| `change_power_service`        | équipement a puissance variable | Le service à appeler pour changer la puissance                | `number/set_value`<br/>or<br/>`light/turn_on/brightness` | -                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `convert_power_divide_factor` | équipement a puissance variable | Le diviseur a appliquer pour convertir la puissance en valeur | 50                                                       | Dans l'exemple, le service "number/set_value" sera appelé avec la `consigne de puissance / 50` sur l'entité `entity_id`. Pour une Tesla sur une installation tri-phasée, la valeur est 660 (230 v x 3) ce qui permet de convertir une puissance en ampère. Pour une installation mono-phasé, mettre 230.<br/>Pour une entité `light` ou `fan` mettre la même valeur que dans le champ `power_step` |
+| `power_entity_id`             | équipement à puissance variable | Identifiant de l'entité qui gère les niveaux de puissance.    | `number.tesla_charging_amps`                             | Le changement de puissance se fait en appelant `change_power_service` sur cette entité. Elle peut être un `number`, un `input_number`, un `fan` ou un `light`. Si ce n'est pas un `number`, adaptez `change_power_service`.                                                                                                                                  |
+| `power_min`                   | équipement à puissance variable | La puissance minimale de l'équipement, en watts               | 100                                                      | Si la consigne passe sous cette valeur, l'équipement est arrêté par l'appel du `deactivation_service`. Avec `power_max`, ce paramètre définit la plage de réglage de la puissance.                                                                                                                                                          |
+| `power_step`                  | équipement à puissance variable | Le pas de réglage de la puissance, en watts                   | 10                                                       | Pour une voiture, utilisez 230 (230 V × 1 A).<br/>Pour une entité `light`, utilisez `power_max / 255`.<br/>Pour une entité `fan`, utilisez `power_max / 100`.                                                                                                                                                                                                 |
+| `change_power_service`        | équipement à puissance variable | Service à appeler pour modifier la puissance.                | `number/set_value`<br/>ou<br/>`light/turn_on/brightness` | Pour une entité de puissance `fan` ou `light`, indiquez l'attribut à régler, généralement `percentage` ou `brightness`.                                                                                                                                                                                                                                                                               |
+| `convert_power_divide_factor` | équipement à puissance variable | Diviseur utilisé pour convertir la puissance dans l'unité attendue | 50                                                 | Dans cet exemple, le service `number/set_value` reçoit la consigne de puissance divisée par 50. Pour une Tesla en triphasé, utilisez 690 (230 V × 3) afin de convertir les watts en ampères ; en monophasé, utilisez 230. Pour une entité `light` ou `fan`, utilisez la même valeur que pour `power_step`. |
 
 ## Exemples de configurations
 Les exemples ci-dessus sont à adapter à votre cas.
@@ -288,7 +290,7 @@ Pour commander la recharge d'une voiture de type Tesla avec modulation de l'inte
   power_entity_id: "number.tesla_charging_amps"
   # 5 min
   duration_power_min: 5
-  action_mode: "service_call"
+  action_mode: "action_call"
   activation_service: "switch/turn_on"
   deactivation_service: "switch/turn_off"
   change_power_service: "number/set_value"
@@ -310,7 +312,7 @@ Pour allumer une climatisation si la température est supérieure à 27° :
     check_active_template: "{{ is_state('climate.vtherm', 'cool') }}"
     # 1 h minimum
     duration_min: 60
-    action_mode: "service_call"
+    action_mode: "action_call"
     activation_service: "climate/set_hvac_mode/hvac_mode:cool"
     deactivation_service: "climate/set_hvac_mode/hvac_mode:off"
 ```
@@ -326,7 +328,7 @@ Pour changer le preset d'une climatisation si la température est supérieure à
     check_active_template: "{{ is_state_attr('climate.clim_salon', 'preset_mode', 'boost') }}"
     # 1 h minimum
     duration_min: 60
-    action_mode: "service_call"
+    action_mode: "action_call"
     activation_service: "climate/set_preset_mode/preset_mode:boost"
     deactivation_service: "climate/set_preset_mode/preset_mode:eco"
 ```
@@ -341,25 +343,25 @@ Pour changer le preset d'une climatisation si la température est supérieure à
     check_usable_template: "{{ True }}"
     check_active_template: "{{ is_state('water_heater.ballon_eau_chaude', 'eco') }}"
     duration_min: 60
-    action_mode: "service_call"
+    action_mode: "action_call"
     activation_service: "water_heater/set_operation_mode/operation_mode:eco"
     deactivation_service: "water_heater/set_operation_mode/operation_mode:off"
   ```
 
   Les modes `eco` et `off` sont indicatifs. Les modes disponibles dépendent de l'intégration Home Assistant qui fournit l'entité de chauffe-eau.
 
-### Commande d'un deshumidificateur
-Pour allumer un déhumidificateur si l'humidité dépasse un seuil pour au moins une heure par jour avec possibilité d'allumage en heures creuses :
+### Commande d'un déshumidificateur
+Pour allumer un déshumidificateur si l'humidité dépasse un seuil pendant au moins une heure par jour, avec possibilité de l'activer en heures creuses :
 
 ```yaml
-  name: "Dehumidification musique"
+  name: "Déshumidificateur de la pièce musique"
   entity_id: "humidifier.humidifier_musique"
   device_power: 250
   # 1 h
   duration_min: 60
   duration_stop_min: 30
   check_usable_template: "{{ states('sensor.humidite_musique') | float(50) > 55 }}"
-  action_mode: "service_call"
+  action_mode: "action_call"
   activation_service: "humidifier/turn_on"
   deactivation_service: "humidifier/turn_off"
   max_on_time_per_day_min: 180
@@ -375,7 +377,7 @@ Pour allumer une lampe témoin de production disponible:
   entity_id: "light.lampe_temoin_production"
   device_power: 100
   check_usable_template: "{{ True }}"
-  action_mode: "service_call"
+  action_mode: "action_call"
   activation_service: "light/turn_on"
   deactivation_service: "light/turn_off"
   offpeak_time: "02:00"
@@ -394,18 +396,19 @@ Pour allumer une lampe témoin de production disponible:
   power_entity_id: "light.shelly_dimmer"
   # 5 min
   duration_power_min: 5
-  action_mode: "service_call"
+  action_mode: "action_call"
   activation_service: "light/turn_on/brightness:0"
   deactivation_service: "light/turn_off"
-  change_power_service: "nlight/turn_on/brightness"
+  change_power_service: "light/turn_on/brightness"
   # même valeur que power_step
   convert_power_divide_factor: 0.4
   offpeak_time: "02:00"
 ```
 
 ## Configurer l'algorithme en mode avancé
-La configuration avancée permet de modifier la configuration de l'algorithme. Il n'est pas conseillé d'y toucher mais cette fonction reste disponible pour des besoins spécifiques. L'algorithme est un algorithme de type recuit simulé qui cherche des configurations (combinaisons de on/off) et procède à une évaluation d'une fonction de coût à chaque itération.
-A chaque itération, l'algorithme échange de façon aléatoire l'état de certains équipements et évalue la fonction de cout. Si l'évaluation est meilleure que la prédédente elle est gardée. Si elle est plus forte, elle peut être gardée en fonction d'une "température". Cette température va baisser au fur et à mesure des itérations ce qui va permettre de converger vers une solution quasi optimale.
+La configuration avancée permet de modifier les paramètres de l'algorithme. Il est déconseillé d'y toucher, sauf besoin particulier. L'algorithme utilise le recuit simulé pour rechercher des configurations optimales (combinaisons d'états marche/arrêt) en évaluant une fonction de coût à chaque itération.
+
+À chaque itération, l'algorithme modifie aléatoirement l'état de certains équipements et évalue le coût obtenu. Il conserve une solution si elle est meilleure que la précédente ; si elle est moins bonne, il peut tout de même la conserver selon un paramètre de « température ». Cette température diminue progressivement, ce qui permet à l'algorithme de converger vers une solution quasi optimale.
 
 Pour utiliser la configuration avancée, vous devez :
 
@@ -413,7 +416,7 @@ Pour utiliser la configuration avancée, vous devez :
 
   ```solar_optimizer: !include solar_optimizer.yaml```
 
-- et créez un fichier au même niveau que le `configuration.yaml` avec les informations suivantes :
+- Créez également un fichier `solar_optimizer.yaml` au même niveau que `configuration.yaml`, contenant les paramètres suivants :
 
 ```yaml
 algorithm:
@@ -423,11 +426,11 @@ algorithm:
   max_iteration_number: 1000
 ```
 
-Les paramètres influent de la manière suivante :
-- initial_temp : la température initiale. Des valeurs de la fonction de coût jusqu'à 1000 sont acceptées dans les premières itération. Si vous avez des grosses puissances, ce paramètres peut être augmenter. Si vous n'avez que des petites puissances, il peut être baissé,
-- min_temp : la temperature minimale. En fin de recherche de solution optimale, seulement des variations de 0.1 seront acceptées. Ce paramètre ne devrait pas être modifié,
-- cooling_factor : à chaque itération la temperature est multipliée par 0,95 ce qui assure une descente lente et progressive. Mettre une valeur plus petite, va forcer l'algorithme a converger plus vite au détriment de la qualité de la solution. Une solution moins bonne sera trouvée plus vite. A l'inverse, mettre une valeur plus forte (et strictement inférieure à 1) va engendrer des temps de calcul plus long, mais la solution sera meilleure.
-- max_iteration_number : le nombre maximal d'itérations acceptables. Mettre en nombre plus faible peut dégrader la qualité de la solution mais va raccourcir le temps de calcul si aucune solution stable n'est trouvée.
+Les paramètres ont le rôle suivant :
+- `initial_temp` : température initiale. Dans les premières itérations, des augmentations du coût allant jusqu'à 1 000 peuvent être acceptées. Augmentez cette valeur si vos équipements consomment beaucoup ; réduisez-la s'ils consomment peu.
+- `min_temp` : température minimale. En fin de recherche, seules de faibles variations de coût (0,1) sont acceptées. Il est déconseillé de modifier ce paramètre.
+- `cooling_factor` : facteur de refroidissement appliqué à chaque itération. La valeur 0,95 assure une diminution progressive. Une valeur plus faible accélère la convergence, au risque de réduire la qualité de la solution. Une valeur plus élevée (strictement inférieure à 1) augmente le temps de calcul, mais peut améliorer la solution.
+- `max_iteration_number` : nombre maximal d'itérations. Une valeur plus faible réduit le temps de calcul, mais peut dégrader la solution si l'algorithme n'a pas trouvé de solution stable.
 
 Les valeurs par défaut conviennent à des configurations avec une vingtaine d'équipements (donc avec beaucoup de possibilités). Si vous n'avez que quelques équipements, disons moins de 5, et pas d'équipements avec une puissance variable, vous pourriez utiliser ce jeu de paramètres (non testés) :
 
@@ -444,12 +447,12 @@ Tout changement dans la configuration avancée nécessite un arrêt / relance de
 
 # Entités disponibles
 ## L'appareil "configuration"
-L'intégration, une fois correctement configurée, créée un appareil (device) nommé 'configuration' qui contient plusieurs entités :
-1. un sensor nommé "total_power" qui est le total de toutes les puissances des équipements commandés par Solar Optimizer,
-2. un sensor nommé "best_objective" qui est la valeur de la fonction de coût (cf. fonctionnement de l'algo). Plus la valeur est faible et plus la solution trouvée est bonne,
-3. un sensor nommé "power_production" qui est la dernière valeur de la production solaire lissée (si l'option a été choisie) prise en compte,
-3. un sensor nommé "power_production_brut" qui est la dernière valeur de la production solaire brute prise en compte.
-4. une liste de choix nommé "Priority weight" qui est le poids donné à la gestion de la priorité par rapport à l'optimisation de la consommation solaire. Cf. [la gestion de la priorité](#la-gestion-de-la-priorité)
+Une fois l'intégration correctement configurée, un appareil nommé « configuration » est créé. Il contient plusieurs entités :
+1. un capteur nommé `total_power`, qui correspond à la puissance totale de tous les équipements pilotés par Solar Optimizer ;
+2. un capteur nommé `best_objective`, qui indique la valeur de la fonction de coût (voir le fonctionnement de l'algorithme). Plus elle est faible, meilleure est la solution ;
+3. un capteur nommé `power_production`, qui indique la dernière valeur de production solaire lissée prise en compte (si cette option est activée) ;
+4. un capteur nommé `power_production_brut`, qui indique la dernière valeur de production solaire brute prise en compte ;
+5. une liste de choix nommée `priority weight`, qui définit le poids de la gestion des priorités par rapport à l'optimisation de la consommation solaire. Voir [la gestion des priorités](#la-gestion-de-la-priorité).
 
 ![Configuration entités](images/entities-configuration.png)
 
@@ -457,16 +460,16 @@ La reconfiguration de cet appareil permet de configurer Solar Optimizer.
 
 ## Les appareils
 
-1. un switch nommé `switch.enable_solar_optimizer_<name>`. Si le switch est "Off", l'algorithme ne considérera pas cet équipement pour le calcul. Ca permet de manuellement sortir un équipement de la liste sans avoir à modifier la liste. Ce switch contient des attributs additionnels qui permettent de suivre l'état interne de l'équipement vu de l'algorithme,
-2. un sensor nommé `sensor.on_time_today_solar_optimizer_<name>` qui donne la durée d'activation depuis la remise à zéro (cf. raz_time)
-3. un switch nommé `switch.solar_optimizer_<name>` qui reflète l'état d'activation demandé par Solar Optimizer
-4. une liste de choix nommé "Priority" qui est la priorité de cet appareil. Les valeurs possibles vont de 'Very low' à 'Very high'. Cf. [la gestion de la priorité](#la-gestion-de-la-priorité)
+1. un switch nommé `switch.enable_solar_optimizer_<name>`. Lorsqu'il est désactivé, l'algorithme ignore cet équipement. Cela permet de l'exclure temporairement sans modifier la configuration. Ce switch comporte des attributs supplémentaires qui exposent l'état interne de l'équipement selon l'algorithme ;
+2. un capteur nommé `sensor.on_time_today_solar_optimizer_<name>`, qui indique la durée de fonctionnement depuis la dernière remise à zéro (voir `raz_time`) ;
+3. un switch nommé `switch.solar_optimizer_<name>`, qui reflète l'état demandé par Solar Optimizer ;
+4. une liste de choix nommée « Priority », qui définit le niveau de priorité de l'équipement. Les valeurs vont de « Very low » à « Very high ». Voir [la gestion des priorités](#la-gestion-de-la-priorité) ;
 5. un binary_sensor nommé `binary_sensor.solar_optimizer_override_<name>` (utilisé seulement si **Respecter les changements manuels** est activé, cf. 6) qui est "On" lorsqu'une **reprise en main manuelle** est active : l'équipement a été allumé ou éteint en dehors de Solar Optimizer (à la main ou par une autre automatisation ; depuis le switch de la carte seulement si **Considérer l'action sur le switch Active comme une reprise en main** est coché). Tant qu'elle est active, l'algorithme laisse l'équipement tel quel au lieu d'annuler le changement au cycle suivant. Attributs : `override_since` et `override_baseline_state` (l'état demandé par Solar Optimizer avant la reprise en main). Elle est levée quand l'équipement revient à l'état demandé par Solar Optimizer, à `raz_time`, quand le switch Enable est réactivé, ou avec l'action [clear\_override](#clear_override). Les actions de Solar Optimizer sont attribuées dans le journal : le changement de l'équipement indique Solar Optimizer comme origine, avec l'action et le service configuré (ex : "a allumé Pompe piscine (switch.turn_on)").
 6. un switch nommé `switch.respect_manual_changes_solar_optimizer_<name>` (**Respecter les changements manuels**), **désactivé par défaut**. Désactivé : Solar Optimizer remet l'équipement dans l'état qu'il a décidé au cycle suivant, même s'il a été changé à la main (ex : un VE qui démarre sa charge quand on le branche est arrêté tant que les conditions ne sont pas réunies) ; utilisez les boutons START/STOP de la carte pour forcer. Activé : un changement de l'équipement fait n'importe où (son propre switch, un tableau de bord, un assistant vocal, le bouton physique) est respecté comme une reprise en main manuelle (cf. 5). Un changement de `switch.solar_optimizer_<name>` n'est respecté que si **Considérer l'action sur le switch Active comme une reprise en main** est coché dans la configuration de l'équipement ; sinon c'est une simple commande que l'algorithme peut annuler. Le désactiver lève une reprise en main en cours.
 
 ![Simple appareil entités](images/entities-simple-device.png)
 
-Ce dernier switch possède des attributs consultables via Outils de developpement / Etats :
+Le switch `switch.solar_optimizer_<name>` possède également des attributs consultables dans **Outils de développement > États** :
 
 ![Configuration entités](images/entities-attributes.png)
 
@@ -486,24 +489,24 @@ Ce dernier switch possède des attributs consultables via Outils de developpemen
 
 # La gestion de la priorité
 D'un point de vue de l'utilisateur vous devez fournir 2 valeurs :
-1. le poids de la priorité (`priority weight`) par rapport à l'optimisation de la consommation solaire. En effet, ces 2 notions sont contradictoires : optimiser la consommation de la production est contraire à prioriser certains équipements par rapport à d'autres. Si un équipement est privilégié alors il sera allumé plus souvent ce qui peut avoir pour effet de dégrader l'optimisation de la consommation. Cet attribut est disponible dans l'appareil nommé 'Configuration' sous la forme d'une entité de type `select`.
-2. la priorité de chaque équipement. Cette priorité est une liste de choix entre 5 valeurs de 'Very low' à 'Very high'. Plus la priorité va vers 'Very high' et plus l'équipement sera démarré par l'algorithme. Cet attribut est disponible dans l'appareil de l'équipement sous la forme d'une entité de type `select`.
+1. Le poids de la priorité (`priority weight`) par rapport à l'optimisation de la consommation solaire. Ces objectifs peuvent être contradictoires : privilégier certains équipements peut réduire l'efficacité de l'optimisation. Ce réglage est disponible sous forme d'entité `select` dans l'appareil « Configuration ».
+2. La priorité de chaque équipement, choisie parmi cinq niveaux allant de « Very low » à « Very high ». Plus la priorité est élevée, plus l'algorithme est susceptible d'activer l'équipement. Ce réglage est disponible sous forme d'entité `select` dans l'appareil correspondant.
 
 ## Le poids de la priorité
 
 ![poids de la priorité](images/entity-priority-weight.png)
 
-Plus la valeur est élevé et plus la priorité sera prise en compte par l'algorithme au détriment de l'optimisation. La valeur `None` permet de désactiver totalement la gestion de la priorité. L'optimisation de la consommation de la production solaire est alors maximale.
+Plus cette valeur est élevée, plus l'algorithme tient compte des priorités au détriment de l'optimisation. La valeur `None` désactive entièrement la gestion des priorités et maximise l'optimisation de la consommation solaire.
 
 ## La priorité d'un équipement
 
 ![priorité](images/entities-priority.png)
 
-Plus la priorité est élevée et plus l'équipement sera sollicité par l'algorithme au détriment des autres de priorité plus faible.
+Plus la priorité d'un équipement est élevée, plus l'algorithme le privilégie par rapport aux équipements moins prioritaires.
 
 > ![Nouveau](images/tips.png) _*Notes*_
-> 1. la priorisation d'équipements par rapport à d'autres peut dégrader l'optimisation de la consommation de la production solaire. Il est donc normal d'avoir du surplus non consommé si vous utilisez les priorités. Vous pouvez régler le dégré de prise en charge de $la priorité en réglant le [poids de la priorité](#le-poids-de-la-priorité)
-> 2. la priorité n'est pas absolue : il est tout à fait possible d'avoir un équipement de moindre priorité d'activé alors qu'un plus prioritaire n'est pas activé. Ca dépend de la consommation de chaque équipement, de la puissance disponible, des durées d'allumage de chaque équipement, ... Bref, rien n'interdit ce cas de figure. Si il se produit trop souvent, vous pouvez régler plus finement la priorité de l'équipement ou de la poids de la priorité dans l'algorithme, comme expliqué ci-dessus.
+> 1. Privilégier certains équipements peut réduire l'efficacité de l'optimisation de la consommation solaire. Il est donc normal qu'une partie du surplus ne soit pas utilisée lorsque les priorités sont activées. Vous pouvez régler l'influence des priorités à l'aide du [poids de la priorité](#le-poids-de-la-priorité).
+> 2. La priorité n'est pas absolue : un équipement moins prioritaire peut être activé alors qu'un équipement plus prioritaire ne l'est pas. Cela dépend notamment de la consommation de chaque équipement, de la puissance disponible et des durées minimales de fonctionnement. Si cela se produit trop souvent, ajustez la priorité des équipements ou le poids de la priorité dans l'algorithme.
 
 # Les évènements
 Solar Optimizer produit des évènements à chaque allumage ou extinction d'un appareil. Cela vous permet de capter ces évènements dans une automatisation par exemple.
@@ -520,7 +523,7 @@ data:
 
 `solar_optimizer_change_power_event` : lorsqu'un équipement change de puissance. Le contenu du message est alors le suivant :
 ```
-event_type: solar_optimizer_state_change_event
+event_type: solar_optimizer_change_power_event
 data:
   action_type: [ChangePower],
   requested_power: <la nouvelle puissance demandée si disponible>,
@@ -539,7 +542,7 @@ data:
   is_waiting: true
 ```
 
-Vous pouvez contrôler la réception et le contenu des évènements dans Outils de développement / Evènements. Donnez le nom de l'évènement à écouter :
+Vous pouvez consulter les événements reçus et leur contenu dans **Outils de développement > Événements**. Indiquez le nom de l'événement à écouter :
 
 ![écoute d'évènements](images/event-listening.png)
 
@@ -547,7 +550,7 @@ Un exemple d'automatisation qui écoute les évènements :
 
 ```yaml
 alias: Gestion des events de Solar Optimizer
-description: Notifie les modifiations de status de Solar Optimizer
+description: Signale les changements d'état de Solar Optimizer
 mode: parallel
 max: 50
 triggers:
@@ -606,12 +609,12 @@ actions:
 ```
 # Les actions
 
-Solar Opitmizer propose des actions qui permettent d'interagir avec SO. Les actions sont utilisables à travers les Outils de dev / Actions et aussi à travers des automatisations.
+Solar Optimizer propose des actions permettant d'interagir avec l'intégration. Elles sont accessibles dans **Outils de développement > Actions** et peuvent également être utilisées dans des automatisations.
 
 ## reset_on_time
 Cette action permet de remettre à zéro le temps d'allumage d'un équipement.
-Pour l'utiliser, allez dans Outils de dev / Actions, tapez Solar optimizer et vous verrez l'action reset_on_time.
-Sélectionnez là, choisissez le ou les appareils concernés sur lesquels appliquer l'action et appuyez sur 'Exécutez l'action'.
+Pour l'utiliser, ouvrez **Outils de développement > Actions**, recherchez « Solar Optimizer », puis sélectionnez l'action `reset_on_time`.
+Sélectionnez-la, choisissez le ou les appareils concernés, puis cliquez sur **Exécuter l'action**.
 
 Vous devez obtenir quelque-chose comme ça :
 
@@ -852,7 +855,7 @@ Si vous souhaitez contribuer, veuillez lire les [directives de contribution](CON
 [buymecoffee]: https://www.buymeacoffee.com/jmcollin78
 [buymecoffeebadge]: https://img.shields.io/badge/Buy%20me%20a%20beer-%245-orange?style=for-the-badge&logo=buy-me-a-beer
 [commits-shield]: https://img.shields.io/github/commit-activity/y/jmcollin78/solar_optimizer.svg?style=for-the-badge
-[commits]: https://github.com/jmcollin78/solar_optimizer/commits/master
+[commits]: https://github.com/jmcollin78/solar_optimizer/commits/main
 [hacs]: https://github.com/custom-components/hacs
 [hacs_badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge
 [forum-shield]: https://img.shields.io/badge/community-forum-brightgreen.svg?style=for-the-badge
