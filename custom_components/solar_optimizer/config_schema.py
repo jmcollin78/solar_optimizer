@@ -5,6 +5,7 @@ import voluptuous as vol
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers import selector
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
+from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN
 from homeassistant.components.input_number import DOMAIN as INPUT_NUMBER_DOMAIN
 from homeassistant.components.input_boolean import DOMAIN as INPUT_BOOLEAN_DOMAIN
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
@@ -94,6 +95,12 @@ managed_device_schema = vol.Schema(
         vol.Optional(CONF_MIN_ON_TIME_PER_DAY_MIN): str,
         vol.Optional(CONF_MAX_ON_TIME_OFFPEAK_MIN): str,
         vol.Optional(CONF_OFFPEAK_TIME): str,
+        vol.Optional(CONF_OFFPEAK_USE_ENTITY, default=False): cv.boolean,
+        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN]
+            )
+        ),
         vol.Optional(CONF_ACTIVE_SWITCH_IS_OVERRIDE, default=False): cv.boolean,
     }
 )
@@ -152,6 +159,12 @@ power_managed_device_schema = vol.Schema(
         vol.Optional(CONF_MIN_ON_TIME_PER_DAY_MIN): str,
         vol.Optional(CONF_MAX_ON_TIME_OFFPEAK_MIN): str,
         vol.Optional(CONF_OFFPEAK_TIME): str,
+        vol.Optional(CONF_OFFPEAK_USE_ENTITY, default=False): cv.boolean,
+        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN]
+            )
+        ),
         vol.Optional(CONF_ACTIVE_SWITCH_IS_OVERRIDE, default=False): cv.boolean,
         vol.Optional(CONF_OFFPEAK_POWER): str,
     }

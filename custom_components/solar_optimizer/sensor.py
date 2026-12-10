@@ -192,6 +192,8 @@ class TodayOnTimeSensor(RestoreSensor):
                     "on_time_hms",
                     "raz_time",
                     "should_be_forced_offpeak",
+                    "offpeak_use_entity",
+                    "offpeak_entity_id",
                 }
             )
         )
@@ -382,6 +384,8 @@ class TodayOnTimeSensor(RestoreSensor):
             "raz_time": self._coordinator.raz_time,
             "should_be_forced_offpeak": self._device.should_be_forced_offpeak,
             "offpeak_time": self._device.offpeak_time,
+            "offpeak_use_entity": self._device.offpeak_use_entity,
+            "offpeak_entity_id": self._device.offpeak_entity_id,
         }
 
     @property

@@ -63,7 +63,9 @@
                     "max_on_time_per_day_min": "Tiempo máximo encendido por día",
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida"
+                    "offpeak_time": "Hora de inicio de tarifa reducida",
+                    "offpeak_use_entity": "Usar un sensor externo de horas valle",
+                    "offpeak_entity_id": "Entidad binaria de horas valle"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -82,7 +84,9 @@
                     "max_on_time_per_day_min": "El tiempo máximo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza el mínimo durante el día, se activa en tarifa reducida hasta llegar al máximo",
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
-                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
+                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
+                    "offpeak_use_entity": "Al activarla, la entidad seleccionada sustituye la hora configurada. Su estado `on` significa horas valle.",
+                    "offpeak_entity_id": "Seleccione un binary_sensor, input_boolean o switch. Su estado `on` indica horas valle; `off`, `unknown` y `unavailable` no activan el forzado."
                 }
             },
             "powered_device": {
@@ -112,7 +116,9 @@
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
                     "offpeak_power": "Potencia en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida"
+                    "offpeak_time": "Hora de inicio de tarifa reducida",
+                    "offpeak_use_entity": "Usar un sensor externo de horas valle",
+                    "offpeak_entity_id": "Entidad binaria de horas valle"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -138,7 +144,9 @@
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
                     "offpeak_power": "La potencia que se envía al forzar el encendido en tarifa reducida. Por defecto es la potencia máxima y debe respetar el rango y el paso de potencia configurados.",
-                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
+                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
+                    "offpeak_use_entity": "Al activarla, la entidad seleccionada sustituye la hora configurada. Su estado `on` significa horas valle.",
+                    "offpeak_entity_id": "Seleccione un binary_sensor, input_boolean o switch. Su estado `on` indica horas valle; `off`, `unknown` y `unavailable` no activan el forzado."
                 }
             }
         },
@@ -211,7 +219,9 @@
                     "max_on_time_per_day_min": "Tiempo máximo encendido por día",
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida"
+                    "offpeak_time": "Hora de inicio de tarifa reducida",
+                    "offpeak_use_entity": "Usar un sensor externo de horas valle",
+                    "offpeak_entity_id": "Entidad binaria de horas valle"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -230,7 +240,9 @@
                     "max_on_time_per_day_min": "El tiempo máximo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza el mínimo durante el día, se activa en tarifa reducida hasta llegar al máximo",
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
-                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
+                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
+                    "offpeak_use_entity": "Al activarla, la entidad seleccionada sustituye la hora configurada. Su estado `on` significa horas valle.",
+                    "offpeak_entity_id": "Seleccione un binary_sensor, input_boolean o switch. Su estado `on` indica horas valle; `off`, `unknown` y `unavailable` no activan el forzado."
                 }
             },
             "powered_device": {
@@ -260,7 +272,9 @@
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
                     "offpeak_power": "Potencia en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida"
+                    "offpeak_time": "Hora de inicio de tarifa reducida",
+                    "offpeak_use_entity": "Usar un sensor externo de horas valle",
+                    "offpeak_entity_id": "Entidad binaria de horas valle"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -286,7 +300,9 @@
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
                     "offpeak_power": "La potencia que se envía al forzar el encendido en tarifa reducida. Por defecto es la potencia máxima y debe respetar el rango y el paso de potencia configurados.",
-                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
+                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
+                    "offpeak_use_entity": "Al activarla, la entidad seleccionada sustituye la hora configurada. Su estado `on` significa horas valle.",
+                    "offpeak_entity_id": "Seleccione un binary_sensor, input_boolean o switch. Su estado `on` indica horas valle; `off`, `unknown` y `unavailable` no activan el forzado."
                 }
             }
         },

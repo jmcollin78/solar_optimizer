@@ -128,7 +128,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
                     )
                     raise UnknownEntity(conf)
 
-        for conf in [CONF_RAZ_TIME, CONF_OFFPEAK_TIME]:
+        for conf in [CONF_RAZ_TIME]:
             try:
                 d = data.get(conf, None)
                 if d is not None:
@@ -138,6 +138,27 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
 
         if step_id not in {"device", "powered_device"}:
             return
+
+        use_offpeak_entity = data.get(CONF_OFFPEAK_USE_ENTITY) is True
+        offpeak_entity_id = data.get(CONF_OFFPEAK_ENTITY_ID)
+        if use_offpeak_entity:
+            if not isinstance(offpeak_entity_id, str) or not offpeak_entity_id:
+                raise ConfigurationError(CONF_OFFPEAK_ENTITY_ID)
+            if offpeak_entity_id.split(".", 1)[0] not in {
+                "binary_sensor",
+                "input_boolean",
+                "switch",
+            }:
+                raise ConfigurationError(CONF_OFFPEAK_ENTITY_ID)
+            if self.hass.states.get(offpeak_entity_id) is None:
+                raise UnknownEntity(CONF_OFFPEAK_ENTITY_ID)
+        else:
+            try:
+                offpeak_time = data.get(CONF_OFFPEAK_TIME)
+                if offpeak_time is not None:
+                    validate_time_format(offpeak_time)
+            except vol.Invalid:
+                raise InvalidTime(CONF_OFFPEAK_TIME)
 
         if step_id == "device" and data.get(CONF_OFFPEAK_POWER) not in (None, ""):
             raise ConfigurationError(CONF_OFFPEAK_POWER)

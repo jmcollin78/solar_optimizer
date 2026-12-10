@@ -593,6 +593,66 @@ async def test_min_on_time_config_ko_3(
         assert device.should_be_forced_offpeak is should_be_forced_offpeak
 
 
+@pytest.mark.parametrize(
+    "tariff_state, expected",
+    [
+        ("on", True),
+        ("off", False),
+        ("unknown", False),
+        ("unavailable", False),
+    ],
+)
+async def test_offpeak_entity_controls_forcing(
+    hass: HomeAssistant,
+    init_solar_optimizer_central_config,
+    tariff_state,
+    expected,
+):
+    """The enabled entity controls forcing even when the configured clock is in HC."""
+    tariff_entity_id = "binary_sensor.zlinky_offpeak"
+    hass.states.async_set(tariff_entity_id, tariff_state)
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Equipement A",
+        unique_id="eqtEntityTariff",
+        data={
+            CONF_NAME: "Equipement A",
+            CONF_DEVICE_TYPE: CONF_DEVICE,
+            CONF_ENTITY_ID: "input_boolean.fake_device_a",
+            CONF_POWER_MAX: 1000,
+            CONF_CHECK_USABLE_TEMPLATE: "{{ True }}",
+            CONF_DURATION_MIN: 0,
+            CONF_ACTION_MODE: CONF_ACTION_MODE_ACTION,
+            CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+            CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
+            CONF_MAX_ON_TIME_PER_DAY_MIN: 60,
+            CONF_MIN_ON_TIME_PER_DAY_MIN: 30,
+            CONF_OFFPEAK_USE_ENTITY: True,
+            CONF_OFFPEAK_ENTITY_ID: tariff_entity_id,
+            # A configured time is ignored while external-entity mode is enabled.
+            CONF_OFFPEAK_TIME: "22:00",
+        },
+    )
+
+    device = await create_managed_device(hass, entry, "equipement_a")
+    assert device is not None
+    device._set_now(datetime(2024, 11, 10, 23, 0, tzinfo=get_tz(hass)))
+    device._next_date_available = device.now - timedelta(minutes=5)
+
+    assert device.offpeak_time is None
+    assert device.offpeak_use_entity is True
+    assert device.offpeak_entity_id == tariff_entity_id
+    coordinator = SolarOptimizerCoordinator.get_coordinator()
+    assert coordinator._unsub_events is not None
+    assert device.should_be_forced_offpeak is expected
+
+    with patch.object(coordinator, "async_refresh", new_callable=AsyncMock) as refresh:
+        hass.states.async_set(tariff_entity_id, "off" if tariff_state == "on" else "on")
+        await hass.async_block_till_done()
+        refresh.assert_awaited()
+
+
 async def test_nominal_use_min_on_time(
     hass: HomeAssistant, init_solar_optimizer_central_config
 ):

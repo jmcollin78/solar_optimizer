@@ -63,7 +63,9 @@
                     "max_on_time_per_day_min": "Max on time per day",
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
-                    "offpeak_time": "Offpeak time"
+                    "offpeak_time": "Off-peak start time",
+                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -82,7 +84,9 @@
                     "max_on_time_per_day_min": "The maximum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time until max time is reached",
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
-                    "offpeak_time": "The offpeak time with format HH:MM"
+                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
+                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
+                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
                 }
             },
             "powered_device": {
@@ -112,7 +116,9 @@
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_power": "Power during off-peak hours",
-                    "offpeak_time": "Offpeak time"
+                    "offpeak_time": "Off-peak start time",
+                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -138,7 +144,9 @@
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_power": "Power explicitly sent during off-peak forcing. Defaults to power_max and must match the configured power range and step.",
-                    "offpeak_time": "The offpeak time with format HH:MM"
+                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
+                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
+                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
                 }
             }
         },
@@ -211,7 +219,9 @@
                     "max_on_time_per_day_min": "Max on time per day",
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
-                    "offpeak_time": "Offpeak time"
+                    "offpeak_time": "Off-peak start time",
+                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -230,7 +240,9 @@
                     "max_on_time_per_day_min": "The maximum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time until max time is reached",
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
-                    "offpeak_time": "The offpeak time with format HH:MM"
+                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
+                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
+                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
                 }
             },
             "powered_device": {
@@ -260,7 +272,9 @@
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_power": "Power during off-peak hours",
-                    "offpeak_time": "Offpeak time"
+                    "offpeak_time": "Off-peak start time",
+                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -286,7 +300,9 @@
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_power": "Power explicitly sent during off-peak forcing. Defaults to power_max and must match the configured power range and step.",
-                    "offpeak_time": "The offpeak time with format HH:MM"
+                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
+                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
+                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
                 }
             }
         },

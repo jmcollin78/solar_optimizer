@@ -238,7 +238,8 @@ async def test_simple_device_config(
         CONF_BATTERY_SOC_THRESHOLD: "{{ 50 }}",
         CONF_MAX_ON_TIME_PER_DAY_MIN: "{{ 10 }}",
         CONF_MIN_ON_TIME_PER_DAY_MIN: "{{ 1 }}",
-        CONF_OFFPEAK_TIME: "22:00",
+        CONF_OFFPEAK_USE_ENTITY: True,
+        CONF_OFFPEAK_ENTITY_ID: "binary_sensor.zlinky_offpeak",
     }
 
     result = await hass.config_entries.flow.async_configure(
@@ -268,7 +269,9 @@ async def test_simple_device_config(
     assert data.get(CONF_BATTERY_SOC_THRESHOLD) == "{{ 50 }}"
     assert data.get(CONF_MAX_ON_TIME_PER_DAY_MIN) == "{{ 10 }}"
     assert data.get(CONF_MIN_ON_TIME_PER_DAY_MIN) == "{{ 1 }}"
-    assert data.get(CONF_OFFPEAK_TIME) == "22:00"
+    assert data.get(CONF_OFFPEAK_USE_ENTITY) is True
+    assert data.get(CONF_OFFPEAK_ENTITY_ID) == "binary_sensor.zlinky_offpeak"
+    assert data.get(CONF_OFFPEAK_TIME) is None
 
 
 async def test_powered_device_config(
