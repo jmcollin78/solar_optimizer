@@ -10,6 +10,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 
 from custom_components.solar_optimizer import config_flow
+from custom_components.solar_optimizer.config_schema import (
+    managed_device_schema,
+    power_managed_device_schema,
+)
 
 from custom_components.solar_optimizer.const import *
 from custom_components.solar_optimizer.coordinator import SolarOptimizerCoordinator
@@ -272,6 +276,85 @@ async def test_simple_device_config(
     assert data.get(CONF_OFFPEAK_USE_ENTITY) is True
     assert data.get(CONF_OFFPEAK_ENTITY_ID) == "binary_sensor.zlinky_offpeak"
     assert data.get(CONF_OFFPEAK_TIME) is None
+
+
+def test_managed_device_schema_defaults_battery_threshold_to_zero():
+    """The on/off device schema defaults an omitted battery threshold to zero."""
+    data = managed_device_schema(
+        {
+            CONF_NAME: "Device without a battery",
+            CONF_ENTITY_ID: "switch.test_device",
+            CONF_POWER_MAX: "1000",
+            CONF_ACTIVATION_SERVICE: "switch/turn_on",
+        }
+    )
+
+    assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
+
+
+def test_power_managed_device_schema_defaults_battery_threshold_to_zero():
+    """The powered device schema defaults an omitted battery threshold to zero."""
+    data = power_managed_device_schema(
+        {
+            CONF_NAME: "Device without a battery",
+            CONF_ENTITY_ID: "switch.test_device",
+            CONF_POWER_MAX: "1000",
+            CONF_ACTIVATION_SERVICE: "switch/turn_on",
+            CONF_DEACTIVATION_SERVICE: "switch/turn_off",
+        }
+    )
+
+    assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
+
+
+async def _configure_device_without_battery_threshold(hass, device_type):
+    """Add a device while omitting its battery threshold from the submitted form."""
+    result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
+    assert result["step_id"] == "user"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_DEVICE_TYPE: device_type}
+    )
+    expected_step = "device" if device_type == CONF_DEVICE else "powered_device"
+    assert result["step_id"] == expected_step
+
+    user_input = {
+        CONF_NAME: "Device without a battery",
+        CONF_ENTITY_ID: "input_boolean.fake_device_without_battery",
+        CONF_POWER_MAX: "1000",
+        CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+        CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
+    }
+    assert CONF_BATTERY_SOC_THRESHOLD not in user_input
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input
+    )
+    await hass.async_block_till_done()
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    return result["data"]
+
+
+async def test_simple_device_flow_defaults_battery_threshold_to_zero(
+    hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config
+):
+    """An on/off device flow accepts an omitted battery threshold."""
+    data = await _configure_device_without_battery_threshold(hass, CONF_DEVICE)
+
+    assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
+
+
+async def test_powered_device_flow_defaults_battery_threshold_to_zero(
+    hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config
+):
+    """A powered device flow accepts an omitted battery threshold."""
+    data = await _configure_device_without_battery_threshold(
+        hass, CONF_POWERED_DEVICE
+    )
+
+    assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
 
 
 async def test_powered_device_config(

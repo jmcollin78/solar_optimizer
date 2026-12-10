@@ -229,6 +229,8 @@ Par défaut, Solar Optimizer utilise `offpeak_time`. Pour utiliser les données 
 
 Le champ `check_active_template` indique à Solar Optimizer si l'équipement est effectivement actif. Laissez-le vide lorsque l'état `on` / `off` de l'entité représente directement son activité. Sinon, renseignez un template qui retourne `True` pour le mode actif configuré.
 
+Dans les formulaires de configuration de Home Assistant, les champs `check_usable_template` et `check_active_template` utilisent l'éditeur de template natif, avec saisie multiligne et autocomplétion.
+
 | Domaine                                                 | Valeur recommandée pour `check_active_template`                                                                                                                     |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `switch`, `input_boolean`, `light`, `humidifier`, `fan` | Laisser vide si l'état `on` signifie que l'équipement est actif.                                                                                                    |
