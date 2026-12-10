@@ -64,8 +64,8 @@
           "min_on_time_per_day_min": "Tempo MIN al giorno",
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un sensore esterno per la fascia fuori picco",
-          "offpeak_entity_id": "Entità binaria per la fascia fuori picco"
+          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
+          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -85,8 +85,8 @@
           "min_on_time_per_day_min": "Il tempo minimo giornaliero in minuti. Può essere un numero o un modello. Se il tempo minimo non viene raggiunto durante le ore diurne, verrà attivato durante le ore non di punta fino al raggiungimento del tempo massimo",
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Se attivata, l’entità selezionata sostituisce l’ora configurata. Lo stato `on` indica la fascia fuori picco.",
-          "offpeak_entity_id": "Selezionare un binary_sensor, input_boolean o switch. Lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento."
+          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
+          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
         }
       },
       "powered_device": {
@@ -117,8 +117,8 @@
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_power": "Potenza nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un sensore esterno per la fascia fuori picco",
-          "offpeak_entity_id": "Entità binaria per la fascia fuori picco"
+          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
+          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -145,8 +145,8 @@
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_power": "Potenza inviata esplicitamente durante il forzamento nelle ore non di punta. Per impostazione predefinita è power_max e deve rispettare l'intervallo e il passo di potenza configurati.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Se attivata, l’entità selezionata sostituisce l’ora configurata. Lo stato `on` indica la fascia fuori picco.",
-          "offpeak_entity_id": "Selezionare un binary_sensor, input_boolean o switch. Lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento."
+          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
+          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
         }
       }
     },
@@ -220,8 +220,8 @@
           "min_on_time_per_day_min": "Min in tempo al giorno",
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un sensore esterno per la fascia fuori picco",
-          "offpeak_entity_id": "Entità binaria per la fascia fuori picco"
+          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
+          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -241,8 +241,8 @@
           "min_on_time_per_day_min": "La durata minima giornaliera dell'accensione del dispositivo, in minuti. Può essere un numero o un modello. Se il tempo minimo non viene raggiunto durante le ore diurne, verrà attivato durante le ore non di punta",
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Se attivata, l’entità selezionata sostituisce l’ora configurata. Lo stato `on` indica la fascia fuori picco.",
-          "offpeak_entity_id": "Selezionare un binary_sensor, input_boolean o switch. Lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento."
+          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
+          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
         }
       },
       "powered_device": {
@@ -273,8 +273,8 @@
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_power": "Potenza nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un sensore esterno per la fascia fuori picco",
-          "offpeak_entity_id": "Entità binaria per la fascia fuori picco"
+          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
+          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -301,8 +301,8 @@
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_power": "Potenza inviata esplicitamente durante il forzamento nelle ore non di punta. Per impostazione predefinita è power_max e deve rispettare l'intervallo e il passo di potenza configurati.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Se attivata, l’entità selezionata sostituisce l’ora configurata. Lo stato `on` indica la fascia fuori picco.",
-          "offpeak_entity_id": "Selezionare un binary_sensor, input_boolean o switch. Lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento."
+          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
+          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
         }
       }
     },

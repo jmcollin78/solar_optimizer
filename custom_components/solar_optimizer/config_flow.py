@@ -1,4 +1,4 @@
-""" Le Config Flow """
+"""Le Config Flow"""
 
 import logging
 import math
@@ -51,9 +51,19 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
 
     async def generic_step(self, step_id, data_schema, user_input, next_step_function):
         """A generic method step"""
-        _LOGGER.debug(
-            "Into ConfigFlow.async_step_%s user_input=%s", step_id, user_input
-        )
+        _LOGGER.debug("Into ConfigFlow.async_step_%s user_input=%s", step_id, user_input)
+
+        if (
+            user_input is not None
+            and step_id in {"device", "powered_device"}
+            and user_input.get(CONF_OFFPEAK_USE_ENTITY) is True
+            and CONF_OFFPEAK_ENTITY_ID not in user_input
+            and self._infos.get(CONF_OFFPEAK_ENTITY_ID)
+        ):
+            user_input = {
+                **user_input,
+                CONF_OFFPEAK_ENTITY_ID: self._infos[CONF_OFFPEAK_ENTITY_ID],
+            }
 
         defaults = self._infos.copy()
         errors = {}
@@ -78,9 +88,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
                 return await next_step_function()
 
         # ds = schema_defaults(data_schema, **defaults)  # pylint: disable=invalid-name
-        ds = self.add_suggested_values_to_schema(
-            data_schema=data_schema, suggested_values=defaults
-        )  # pylint: disable=invalid-name
+        ds = self.add_suggested_values_to_schema(data_schema=data_schema, suggested_values=defaults)  # pylint: disable=invalid-name
 
         return self.async_show_form(
             step_id=step_id,
@@ -94,9 +102,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         self._infos.update(user_input)
         for key, _ in data_schema.schema.items():
             if key not in user_input and isinstance(key, vol.Marker):
-                _LOGGER.debug(
-                    "add_empty_values_to_user_input: %s is not in user_input", key
-                )
+                _LOGGER.debug("add_empty_values_to_user_input: %s is not in user_input", key)
                 if key in self._infos:
                     self._infos.pop(key)
             # else:  This don't work but I don't know why. _infos seems broken after this (Not serializable exactly)
@@ -104,9 +110,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
 
         _LOGGER.debug("merge_user_input: infos is now %s", self._infos)
 
-    async def validate_input(
-        self, data: dict, step_id  # pylint: disable=unused-argument
-    ) -> None:
+    async def validate_input(self, data: dict, step_id) -> None:  # pylint: disable=unused-argument
         """Validate the user input."""
 
         # check the entity_ids
@@ -140,8 +144,8 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
             return
 
         use_offpeak_entity = data.get(CONF_OFFPEAK_USE_ENTITY) is True
-        offpeak_entity_id = data.get(CONF_OFFPEAK_ENTITY_ID)
         if use_offpeak_entity:
+            offpeak_entity_id = data.get(CONF_OFFPEAK_ENTITY_ID)
             if not isinstance(offpeak_entity_id, str) or not offpeak_entity_id:
                 raise ConfigurationError(CONF_OFFPEAK_ENTITY_ID)
             if offpeak_entity_id.split(".", 1)[0] not in {
@@ -262,13 +266,9 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
 
         return await self.generic_step("user", schema, user_input, next_step)
 
-    async def async_step_device_central(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+    async def async_step_device_central(self, user_input: dict | None = None) -> FlowResult:
         """Handle the flow steps for central device"""
-        _LOGGER.debug(
-            "Into ConfigFlow.async_step_device_central user_input=%s", user_input
-        )
+        _LOGGER.debug("Into ConfigFlow.async_step_device_central user_input=%s", user_input)
 
         if user_input is not None:
             # Check if the entity_ids are valid
@@ -288,23 +288,28 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         _LOGGER.debug("Into ConfigFlow.async_step_device user_input=%s", user_input)
 
         return await self.generic_step(
-            "device", managed_device_schema, user_input, self.async_step_finalize
+            "device",
+            managed_device_schema,
+            user_input,
+            self._async_finalize_device_config,
         )
 
-    async def async_step_powered_device(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+    async def async_step_powered_device(self, user_input: dict | None = None) -> FlowResult:
         """Handle the flow steps for powered device"""
-        _LOGGER.debug(
-            "Into ConfigFlow.async_step_powered_device user_input=%s", user_input
-        )
+        _LOGGER.debug("Into ConfigFlow.async_step_powered_device user_input=%s", user_input)
 
         return await self.generic_step(
             "powered_device",
             power_managed_device_schema,
             user_input,
-            self.async_step_finalize,
+            self._async_finalize_device_config,
         )
+
+    async def _async_finalize_device_config(self) -> FlowResult:
+        """Save the device and discard an unused external off-peak entity."""
+        if self._infos.get(CONF_OFFPEAK_USE_ENTITY) is not True:
+            self._infos.pop(CONF_OFFPEAK_ENTITY_ID, None)
+        return await self.async_step_finalize()
 
     def is_matching(self, entry: ConfigEntry) -> bool:
         """Check if the entry matches the current flow."""
@@ -324,9 +329,8 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         """Get options flow for this handler"""
         return SolarOptimizerOptionsFlow(config_entry)
 
-class SolarOptimizerConfigFlow(
-    SolarOptimizerBaseConfigFlow, ConfigFlow, domain=SOLAR_OPTIMIZER_DOMAIN
-):
+
+class SolarOptimizerConfigFlow(SolarOptimizerBaseConfigFlow, ConfigFlow, domain=SOLAR_OPTIMIZER_DOMAIN):
     """The real config flow for Solar Optimizer"""
 
     def __init__(self) -> None:

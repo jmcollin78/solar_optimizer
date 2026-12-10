@@ -64,7 +64,7 @@
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
                     "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
@@ -85,8 +85,8 @@
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
-                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
+                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
+                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
                 }
             },
             "powered_device": {
@@ -117,7 +117,7 @@
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_power": "Power during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
                     "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
@@ -145,8 +145,8 @@
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_power": "Power explicitly sent during off-peak forcing. Defaults to power_max and must match the configured power range and step.",
                     "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
-                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
+                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
+                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
                 }
             }
         },
@@ -220,7 +220,7 @@
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
                     "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
@@ -241,8 +241,8 @@
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
-                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
+                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
+                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
                 }
             },
             "powered_device": {
@@ -273,7 +273,7 @@
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_power": "Power during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external HC sensor",
+                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
                     "offpeak_entity_id": "Off-peak status entity"
                 },
                 "data_description": {
@@ -301,8 +301,8 @@
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_power": "Power explicitly sent during off-peak forcing. Defaults to power_max and must match the configured power range and step.",
                     "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "When enabled, the selected entity replaces the configured start time. Its `on` state means off-peak hours.",
-                    "offpeak_entity_id": "Select a binary_sensor, input_boolean, or switch. Its `on` state means off-peak; `off`, unknown, and unavailable do not trigger forcing."
+                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
+                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
                 }
             }
         },
