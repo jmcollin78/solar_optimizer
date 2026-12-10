@@ -102,6 +102,10 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         self._infos.update(user_input)
         for key, _ in data_schema.schema.items():
             if key not in user_input and isinstance(key, vol.Marker):
+                # Keep the selected off-peak entity when entity mode is disabled;
+                # it is ignored in schedule mode and can be reused if re-enabled.
+                if key == CONF_OFFPEAK_ENTITY_ID:
+                    continue
                 _LOGGER.debug("add_empty_values_to_user_input: %s is not in user_input", key)
                 if key in self._infos:
                     self._infos.pop(key)
@@ -306,9 +310,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         )
 
     async def _async_finalize_device_config(self) -> FlowResult:
-        """Save the device and discard an unused external off-peak entity."""
-        if self._infos.get(CONF_OFFPEAK_USE_ENTITY) is not True:
-            self._infos.pop(CONF_OFFPEAK_ENTITY_ID, None)
+        """Save the device while retaining its off-peak entity for later reuse."""
         return await self.async_step_finalize()
 
     def is_matching(self, entry: ConfigEntry) -> bool:

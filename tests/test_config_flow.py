@@ -367,7 +367,7 @@ async def test_powered_device_entity_mode_is_configured_on_same_form(hass: HomeA
 
 @pytest.mark.parametrize("device_type", [CONF_DEVICE, CONF_POWERED_DEVICE])
 async def test_options_flow_switches_between_entity_and_schedule_modes(hass: HomeAssistant, device_type):
-    """Both options forms keep the entity inline and clear it in schedule mode."""
+    """Both options forms retain an entity while schedule mode ignores it."""
     hass.states.async_set("binary_sensor.external_offpeak", "on")
     step_id = "device" if device_type == CONF_DEVICE else "powered_device"
     device_data = {
@@ -463,7 +463,6 @@ async def test_options_flow_switches_between_entity_and_schedule_modes(hass: Hom
         CONF_POWER_MAX: "1000",
         CONF_ACTIVATION_SERVICE: "switch/turn_on",
         CONF_OFFPEAK_USE_ENTITY: False,
-        CONF_OFFPEAK_ENTITY_ID: "binary_sensor.stale_offpeak",
     }
     if device_type == CONF_POWERED_DEVICE:
         schedule_input[CONF_DEACTIVATION_SERVICE] = "switch/turn_off"
@@ -473,7 +472,14 @@ async def test_options_flow_switches_between_entity_and_schedule_modes(hass: Hom
     )
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert entry.data[CONF_OFFPEAK_USE_ENTITY] is False
-    assert CONF_OFFPEAK_ENTITY_ID not in entry.data
+    assert entry.data[CONF_OFFPEAK_ENTITY_ID] == "binary_sensor.external_offpeak"
+
+    # Re-enable entity mode without resubmitting the unchanged selector value.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], missing_entity_input)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_OFFPEAK_USE_ENTITY] is True
+    assert entry.data[CONF_OFFPEAK_ENTITY_ID] == "binary_sensor.external_offpeak"
 
 
 async def test_powered_device_config(hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config):
