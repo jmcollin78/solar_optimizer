@@ -1,4 +1,4 @@
-"""Le Config Flow"""
+""" Le Config Flow """
 
 import logging
 import math

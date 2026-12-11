@@ -239,7 +239,45 @@ You need to specify the following attributes:
 | `offpeak_use_entity`          | All (optional, unchecked by default) | Use an external boolean entity instead of the configured time to detect off-peak hours.                                                                                                                                              | checked                                          | When enabled, the entity's `on` state means off-peak. `off`, `unknown`, or `unavailable` do not trigger forcing, and there is no fallback to the configured time.                                                  |
 | `offpeak_entity_id`           | When `offpeak_use_entity` is enabled | A `binary_sensor`, `input_boolean`, or `switch` entity that reports the current off-peak status.                                                                                                                                      | `binary_sensor.zlinky_offpeak`                   | The selected entity must be `on` for off-peak forcing. State changes trigger a new optimization cycle.                                                                                                           |
 
-By default, Solar Optimizer keeps using `offpeak_time`. To use ZLinky/TIC data, enable `offpeak_use_entity` and select a boolean entity whose state is `on` during off-peak hours. The conversion from the Lixee/ZLinky tariff data to this boolean entity belongs outside this integration (for example, in a Home Assistant template binary sensor); this keeps Solar Optimizer independent of a specific Lixee/ZLinky integration or data format.
+By default, Solar Optimizer keeps using `offpeak_time`. To use ZLinky/TIC data, enable `offpeak_use_entity` and select a boolean entity whose state is `on` during off-peak hours. The states `off`, `unknown`, and `unavailable` do not trigger forcing. Unchecking `offpeak_use_entity` retains the selected entity in the configuration: it is ignored in timetable mode and can be reused if you enable the option again. Solar Optimizer does not decode ZLinky data directly; first create a Home Assistant Template binary sensor as described below.
+
+#### Create an off-peak binary sensor from ZLinky
+
+In Home Assistant, go to **Settings > Devices & services > Helpers > Create helper > Template > Binary sensor**. Create one binary sensor for your tariff and fill in both the **State** and **Availability** fields with the formulas below. Manually select the LiXee device in the helper's **Device** field if this selector is available. `sensor.zlinky_ptec` and the PTEC values below are examples: adapt the entity ID to your TIC sensor and the values to the states actually exposed by your ZLinky and your tariff.
+
+For an HP/HC tariff:
+
+**State:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec == 'HC..' }}
+```
+
+**Availability:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HC..', 'HP..'] }}
+```
+
+For Tempo (`HCJB`, `HCJW`, and `HCJR` mean off-peak; their `HP` variants mean peak), create a separate binary sensor with these two formulas:
+
+**State:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HCJW', 'HCJR'] }}
+```
+
+**Availability:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HPJB', 'HCJW', 'HPJW', 'HCJR', 'HPJR'] }}
+```
+
+If your ZLinky exposes `LTARF` instead of `PTEC`, its labels may differ: adapt the examples to the values actually shown by your entity. Availability makes the binary sensor unavailable for an unexpected TIC state instead of incorrectly treating it as peak. Then select this binary sensor as `offpeak_entity_id`. See the [LiXee ZLinky documentation](https://github.com/fairecasoimeme/Zlinky_TIC#subscription-optarif-values) and Home Assistant's [Template helper documentation](https://www.home-assistant.io/integrations/template/).
 
 ### Defining the Active Template
 

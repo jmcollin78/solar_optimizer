@@ -1,4 +1,4 @@
-"""Nominal Unit test module"""
+""" Nominal Unit test module"""
 
 # pylint: disable=protected-access
 
@@ -298,7 +298,9 @@ async def test_first_coordinator_calculation_uses_restored_minimum(
         activate.assert_not_awaited()
 
 
-async def test_min_on_time_config_ok(hass: HomeAssistant, init_solar_optimizer_central_config):
+async def test_min_on_time_config_ok(
+    hass: HomeAssistant, init_solar_optimizer_central_config
+):
     """Testing min_on_time configuration ok"""
 
     entry_a = MockConfigEntry(
@@ -451,7 +453,9 @@ async def test_invalid_runtime_offpeak_maximum_duration_blocks_forcing(
         assert device.should_be_forced_offpeak is False
 
 
-async def test_min_on_time_config_ko_1(hass: HomeAssistant, init_solar_optimizer_central_config):
+async def test_min_on_time_config_ko_1(
+    hass: HomeAssistant, init_solar_optimizer_central_config
+):
     """Testing min_in_time with min >= max"""
     entry_a = MockConfigEntry(
         domain=DOMAIN,
@@ -487,7 +491,9 @@ async def test_min_on_time_config_ko_1(hass: HomeAssistant, init_solar_optimizer
     assert len(coordinator.devices) == 0
 
 
-async def test_min_on_time_config_ko_2(hass: HomeAssistant, init_solar_optimizer_central_config):
+async def test_min_on_time_config_ko_2(
+    hass: HomeAssistant, init_solar_optimizer_central_config
+):
     """Testing min_in_time with min requires offpeak_time"""
     entry_a = MockConfigEntry(
         domain=DOMAIN,
@@ -765,7 +771,9 @@ async def test_external_offpeak_only_forces_its_configured_device(
         await refresh_and_assert(False, False, "off", "off")
 
 
-async def test_nominal_use_min_on_time(hass: HomeAssistant, init_solar_optimizer_central_config):
+async def test_nominal_use_min_on_time(
+    hass: HomeAssistant, init_solar_optimizer_central_config
+):
     """Testing the nominal case with min_on_time and offpeak_time"""
 
     entry_a = MockConfigEntry(
@@ -812,14 +820,20 @@ async def test_nominal_use_min_on_time(hass: HomeAssistant, init_solar_optimizer
 
     # Creates the fake input_boolean (the device)
     await create_test_input_boolean(hass, device_a.entity_id, "fake underlying A")
-    fake_input_bool = search_entity(hass, "input_boolean.fake_device_a", INPUT_BOOLEAN_DOMAIN)
+    fake_input_bool = search_entity(
+        hass, "input_boolean.fake_device_a", INPUT_BOOLEAN_DOMAIN
+    )
     assert fake_input_bool is not None
 
     # The on_time should be 0
-    device_a_on_time_sensor = search_entity(hass, "sensor.on_time_today_solar_optimizer_equipement_a", SENSOR_DOMAIN)
+    device_a_on_time_sensor = search_entity(
+        hass, "sensor.on_time_today_solar_optimizer_equipement_a", SENSOR_DOMAIN
+    )
     assert device_a_on_time_sensor.state == 0
     assert device_a_on_time_sensor.last_datetime_on is None
-    device_a.reset_next_date_available("Activate")  # for test only to reset the next_available date
+    device_a.reset_next_date_available(
+        "Activate"
+    )  # for test only to reset the next_available date
 
     #
     # 1. Activate the underlying switch
@@ -908,7 +922,9 @@ async def test_nominal_use_min_on_time(hass: HomeAssistant, init_solar_optimizer
         assert device_a.should_be_forced_offpeak is False
 
 
-async def test_nominal_use_offpeak_without_min(hass: HomeAssistant, init_solar_optimizer_central_config):
+async def test_nominal_use_offpeak_without_min(
+    hass: HomeAssistant, init_solar_optimizer_central_config
+):
     """Testing the nominal case with min_on_time and offpeak_time"""
 
     entry_a = MockConfigEntry(
@@ -959,14 +975,20 @@ async def test_nominal_use_offpeak_without_min(hass: HomeAssistant, init_solar_o
 
     # Creates the fake input_boolean (the device)
     await create_test_input_boolean(hass, device_a.entity_id, "fake underlying A")
-    fake_input_bool = search_entity(hass, "input_boolean.fake_device_a", INPUT_BOOLEAN_DOMAIN)
+    fake_input_bool = search_entity(
+        hass, "input_boolean.fake_device_a", INPUT_BOOLEAN_DOMAIN
+    )
     assert fake_input_bool is not None
 
     # The on_time should be 0
-    device_a_on_time_sensor = search_entity(hass, "sensor.on_time_today_solar_optimizer_equipement_a", SENSOR_DOMAIN)
+    device_a_on_time_sensor = search_entity(
+        hass, "sensor.on_time_today_solar_optimizer_equipement_a", SENSOR_DOMAIN
+    )
     assert device_a_on_time_sensor.state == 0
     assert device_a_on_time_sensor.last_datetime_on is None
-    device_a.reset_next_date_available("Activate")  # for test only to reset the next_available date
+    device_a.reset_next_date_available(
+        "Activate"
+    )  # for test only to reset the next_available date
 
     #
     # 2. Activate the underlying switch during 3 minutes

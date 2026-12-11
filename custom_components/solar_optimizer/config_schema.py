@@ -1,4 +1,4 @@
-"""Alls constants for the Solar Optimizer integration."""
+""" Alls constants for the Solar Optimizer integration. """
 
 import voluptuous as vol
 

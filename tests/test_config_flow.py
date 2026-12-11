@@ -1,4 +1,4 @@
-"""Testing the ConfigFlow"""
+""" Testing the ConfigFlow """
 
 # pylint: disable=unused-argument, wildcard-import, unused-wildcard-import
 

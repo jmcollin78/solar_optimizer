@@ -225,7 +225,45 @@ Vous devez spécifier les attributs suivant :
 | `offpeak_use_entity`          | tous (optionnel, décoché par défaut)    | Utiliser une entité booléenne externe à la place de l'horaire pour détecter les heures creuses.                                                                                                                                              | coché                                                 | Lorsque l'option est activée, l'état `on` indique les heures creuses. Les états `off`, `unknown` ou `unavailable` ne déclenchent pas le forçage et ne provoquent pas de repli sur l'horaire.                                                         |
 | `offpeak_entity_id`           | lorsque `offpeak_use_entity` est activé | Une entité `binary_sensor`, `input_boolean` ou `switch` qui indique l'état des heures creuses.                                                                                                                                               | `binary_sensor.zlinky_offpeak`                       | L'entité doit être à l'état `on` pour déclencher le forçage. Un changement d'état déclenche un nouveau cycle d'optimisation.                                                                                                                       |
 
-Par défaut, Solar Optimizer utilise `offpeak_time`. Pour utiliser les données TIC de Lixee/ZLinky, activez `offpeak_use_entity` et sélectionnez une entité booléenne à l'état `on` pendant les heures creuses. La conversion des données TIC vers cette entité (par exemple avec un capteur binaire template Home Assistant) est indépendante de cette intégration : Solar Optimizer ne décode pas directement les données ZLinky.
+Par défaut, Solar Optimizer utilise `offpeak_time`. Pour utiliser les données TIC de Lixee/ZLinky, activez `offpeak_use_entity` et sélectionnez une entité booléenne à l'état `on` pendant les heures creuses. Les états `off`, `unknown` ou `unavailable` ne déclenchent pas le forçage. Décocher `offpeak_use_entity` conserve l'entité sélectionnée dans la configuration : elle est ignorée en mode horaire et pourra être réutilisée si vous réactivez l'option. Solar Optimizer ne décode pas directement les données ZLinky ; créez d'abord un capteur binaire Template Home Assistant comme expliqué ci-dessous.
+
+#### Créer un capteur binaire HC à partir du ZLinky
+
+Dans Home Assistant, allez dans **Paramètres > Appareils et services > Assistants > Créer un assistant > Template > Capteur binaire**. Créez un capteur binaire pour votre contrat et renseignez les deux champs **État** et **Disponibilité** avec les formules ci-dessous. Sélectionnez manuellement l'appareil LiXee dans le champ **Appareil** si ce sélecteur est disponible. `sensor.zlinky_ptec` et les valeurs PTEC ci-dessous sont des exemples : adaptez l'identifiant à votre entité TIC et les valeurs aux états réellement exposés par votre ZLinky et à votre contrat.
+
+Pour un contrat HP/HC :
+
+**État :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec == 'HC..' }}
+```
+
+**Disponibilité :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HC..', 'HP..'] }}
+```
+
+Pour Tempo (`HCJB`, `HCJW` et `HCJR` indiquent les heures creuses ; les variantes `HP` indiquent les heures pleines), créez un capteur binaire distinct avec les deux formules suivantes :
+
+**État :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HCJW', 'HCJR'] }}
+```
+
+**Disponibilité :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HPJB', 'HCJW', 'HPJW', 'HCJR', 'HPJR'] }}
+```
+
+Si votre ZLinky expose `LTARF` plutôt que `PTEC`, ses libellés peuvent différer : adaptez les exemples aux valeurs réellement observées dans votre entité. La disponibilité rend le capteur indisponible en cas d'état TIC inattendu, au lieu de le traiter à tort comme des heures pleines. Sélectionnez ensuite ce capteur binaire dans `offpeak_entity_id`. Voir la [documentation LiXee du ZLinky](https://github.com/fairecasoimeme/Zlinky_TIC#subscription-optarif-values) et la [documentation des helpers Template](https://www.home-assistant.io/integrations/template/).
 
 ### Définir le template d'activation
 
