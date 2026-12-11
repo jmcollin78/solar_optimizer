@@ -23,7 +23,9 @@ from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
 types_schema_devices = vol.Schema(
     {
-        vol.Required(CONF_DEVICE_TYPE, default=CONF_DEVICE): selector.SelectSelector(
+        vol.Required(
+            CONF_DEVICE_TYPE, default=CONF_DEVICE
+        ): selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=CONF_DEVICE_TYPES,
                 translation_key="device_type",
@@ -36,15 +38,29 @@ types_schema_devices = vol.Schema(
 central_config_schema = vol.Schema(
     {
         vol.Required(CONF_REFRESH_PERIOD_SEC, default=300): int,
-        vol.Required(CONF_POWER_CONSUMPTION_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])),
-        vol.Required(CONF_POWER_PRODUCTION_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])),
+        vol.Required(CONF_POWER_CONSUMPTION_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
+        ),
+        vol.Required(CONF_POWER_PRODUCTION_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
+        ),
         vol.Optional(CONF_SUBSCRIBE_TO_EVENTS, default=False): cv.boolean,
-        vol.Required(CONF_SELL_COST_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])),
-        vol.Required(CONF_BUY_COST_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])),
-        vol.Required(CONF_SELL_TAX_PERCENT_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])),
+        vol.Required(CONF_SELL_COST_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
+        ),
+        vol.Required(CONF_BUY_COST_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
+        ),
+        vol.Required(CONF_SELL_TAX_PERCENT_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
+        ),
         vol.Optional(CONF_SMOOTH_PRODUCTION, default=True): cv.boolean,
-        vol.Optional(CONF_BATTERY_SOC_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])),
-        vol.Optional(CONF_BATTERY_CHARGE_POWER_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])),
+        vol.Optional(CONF_BATTERY_SOC_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
+        ),
+        vol.Optional(CONF_BATTERY_CHARGE_POWER_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
+        ),
         vol.Optional(CONF_RAZ_TIME, default=DEFAULT_RAZ_TIME): str,
     }
 )
@@ -58,7 +74,9 @@ managed_device_schema = vol.Schema(
             )
         ),
         vol.Required(CONF_POWER_MAX): str,
-        vol.Optional(CONF_MEASURED_POWER_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=SENSOR_DOMAIN, device_class="power")),
+        vol.Optional(CONF_MEASURED_POWER_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=SENSOR_DOMAIN, device_class="power")
+        ),
         vol.Optional(CONF_CHECK_USABLE_TEMPLATE, default="{{ True }}"): selector.TemplateSelector(),
         vol.Optional(CONF_CHECK_ACTIVE_TEMPLATE): selector.TemplateSelector(),
         vol.Optional(CONF_DURATION_MIN, default="60"): selector.NumberSelector(selector.NumberSelectorConfig(min=0.0, max=1440, step=0.1, mode=selector.NumberSelectorMode.BOX)),
@@ -78,7 +96,11 @@ managed_device_schema = vol.Schema(
         vol.Optional(CONF_MAX_ON_TIME_OFFPEAK_MIN): str,
         vol.Optional(CONF_OFFPEAK_TIME): str,
         vol.Optional(CONF_OFFPEAK_USE_ENTITY, default=False): cv.boolean,
-        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN])),
+        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN]
+            )
+        ),
         vol.Optional(CONF_ACTIVE_SWITCH_IS_OVERRIDE, default=False): cv.boolean,
     }
 )
@@ -111,7 +133,9 @@ power_managed_device_schema = vol.Schema(
         vol.Optional(CONF_POWER_MIN, default=220): vol.Coerce(float),
         vol.Required(CONF_POWER_MAX): str,
         vol.Optional(CONF_POWER_STEP, default=220): vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False)),
-        vol.Optional(CONF_MEASURED_POWER_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=SENSOR_DOMAIN, device_class="power")),
+        vol.Optional(CONF_MEASURED_POWER_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=SENSOR_DOMAIN, device_class="power")
+        ),
         vol.Optional(CONF_CHECK_USABLE_TEMPLATE, default="{{ True }}"): selector.TemplateSelector(),
         vol.Optional(CONF_CHECK_ACTIVE_TEMPLATE): selector.TemplateSelector(),
         vol.Optional(CONF_DURATION_MIN, default="60"): selector.NumberSelector(selector.NumberSelectorConfig(min=0.0, max=1440, step=0.1, mode=selector.NumberSelectorMode.BOX)),
@@ -136,7 +160,11 @@ power_managed_device_schema = vol.Schema(
         vol.Optional(CONF_MAX_ON_TIME_OFFPEAK_MIN): str,
         vol.Optional(CONF_OFFPEAK_TIME): str,
         vol.Optional(CONF_OFFPEAK_USE_ENTITY, default=False): cv.boolean,
-        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(selector.EntitySelectorConfig(domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN])),
+        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN]
+            )
+        ),
         vol.Optional(CONF_ACTIVE_SWITCH_IS_OVERRIDE, default=False): cv.boolean,
         vol.Optional(CONF_OFFPEAK_POWER): str,
     }

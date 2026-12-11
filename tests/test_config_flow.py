@@ -22,14 +22,18 @@ from custom_components.solar_optimizer.coordinator import SolarOptimizerCoordina
 
 async def test_empty_config(hass: HomeAssistant, reset_coordinator):
     """Test an empty config. This should not work"""
-    _result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    _result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
 
     assert _result["step_id"] == "device_central"
     assert _result["type"] == FlowResultType.FORM
     assert _result["errors"] == {}
 
     with pytest.raises(InvalidData) as err:
-        await hass.config_entries.flow.async_configure(_result["flow_id"], user_input={})
+        await hass.config_entries.flow.async_configure(
+            _result["flow_id"], user_input={}
+        )
 
     assert err.typename == "InvalidData"
     assert err.value.error_message == "required key not provided"
@@ -85,7 +89,9 @@ async def test_central_config_inputs(
 ):
     """Test a combinaison of config_flow without battery configuration"""
 
-    _result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    _result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
 
     assert _result["step_id"] == "device_central"
     assert _result["type"] == FlowResultType.FORM
@@ -104,7 +110,10 @@ async def test_central_config_inputs(
     if battery_soc:
         user_input["battery_soc_entity_id"] = battery_soc
 
-    result = await hass.config_entries.flow.async_configure(_result["flow_id"], user_input)
+    result = await hass.config_entries.flow.async_configure(
+        _result["flow_id"],
+        user_input
+    )
     await hass.async_block_till_done()
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
@@ -122,9 +131,13 @@ async def test_central_config_inputs(
     assert result["title"] == "Configuration"
 
 
-async def test_default_values_central_config(hass: HomeAssistant, skip_hass_states_get, reset_coordinator):
+async def test_default_values_central_config(
+    hass: HomeAssistant, skip_hass_states_get, reset_coordinator
+):
     """Test a combinaison of config_flow with battery configuration"""
-    _result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    _result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
 
     assert _result["step_id"] == "device_central"
     assert _result["type"] == FlowResultType.FORM
@@ -142,7 +155,9 @@ async def test_default_values_central_config(hass: HomeAssistant, skip_hass_stat
         "sell_tax_percent_entity_id": "input_number.tax_percent",
     }
 
-    result = await hass.config_entries.flow.async_configure(_result["flow_id"], user_input)
+    result = await hass.config_entries.flow.async_configure(
+        _result["flow_id"], user_input
+    )
     await hass.async_block_till_done()
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
@@ -161,9 +176,13 @@ async def test_default_values_central_config(hass: HomeAssistant, skip_hass_stat
     assert result["title"] == "Configuration"
 
 
-async def test_wrong_raz_time(hass: HomeAssistant, skip_hass_states_get, reset_coordinator):
+async def test_wrong_raz_time(
+    hass: HomeAssistant, skip_hass_states_get, reset_coordinator
+):
     """Test an empty config. This should not work"""
-    _result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    _result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
 
     assert _result["step_id"] == "device_central"
     assert _result["type"] == FlowResultType.FORM
@@ -181,22 +200,30 @@ async def test_wrong_raz_time(hass: HomeAssistant, skip_hass_states_get, reset_c
         "sell_tax_percent_entity_id": "input_number.tax_percent",
     }
 
-    _result = await hass.config_entries.flow.async_configure(_result["flow_id"], user_input=user_input)
+    _result = await hass.config_entries.flow.async_configure(
+        _result["flow_id"], user_input=user_input
+    )
 
     assert _result["step_id"] == "device_central"
     assert _result["type"] == FlowResultType.FORM
     assert _result["errors"] == {"raz_time": "format_time_invalid"}
 
 
-async def test_simple_device_config(hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config):
+async def test_simple_device_config(
+    hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config
+):
     """Test a simple device configuration"""
-    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
 
     assert result["step_id"] == "user"
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {}
 
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE}
+    )
 
     assert result["step_id"] == "device"
     assert result["type"] == FlowResultType.FORM
@@ -221,7 +248,9 @@ async def test_simple_device_config(hass: HomeAssistant, skip_hass_states_get, i
     }
 
     hass.states.async_set("binary_sensor.zlinky_offpeak", "on")
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input
+    )
     await hass.async_block_till_done()
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
@@ -303,10 +332,14 @@ def test_power_managed_device_schema_defaults_battery_threshold_to_zero():
 
 async def _configure_device_without_battery_threshold(hass, device_type):
     """Add a device while omitting its battery threshold from the submitted form."""
-    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
     assert result["step_id"] == "user"
 
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: device_type})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_DEVICE_TYPE: device_type}
+    )
     expected_step = "device" if device_type == CONF_DEVICE else "powered_device"
     assert result["step_id"] == expected_step
 
@@ -319,23 +352,31 @@ async def _configure_device_without_battery_threshold(hass, device_type):
     }
     assert CONF_BATTERY_SOC_THRESHOLD not in user_input
 
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input
+    )
     await hass.async_block_till_done()
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert CONF_OFFPEAK_ENTITY_ID not in result["data"]
     return result["data"]
 
 
-async def test_simple_device_flow_defaults_battery_threshold_to_zero(hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config):
+async def test_simple_device_flow_defaults_battery_threshold_to_zero(
+    hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config
+):
     """An on/off device flow accepts an omitted battery threshold."""
     data = await _configure_device_without_battery_threshold(hass, CONF_DEVICE)
 
     assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
 
 
-async def test_powered_device_flow_defaults_battery_threshold_to_zero(hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config):
+async def test_powered_device_flow_defaults_battery_threshold_to_zero(
+    hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config
+):
     """A powered device flow accepts an omitted battery threshold."""
-    data = await _configure_device_without_battery_threshold(hass, CONF_POWERED_DEVICE)
+    data = await _configure_device_without_battery_threshold(
+        hass, CONF_POWERED_DEVICE
+    )
 
     assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
 
@@ -482,15 +523,21 @@ async def test_options_flow_switches_between_entity_and_schedule_modes(hass: Hom
     assert entry.data[CONF_OFFPEAK_ENTITY_ID] == "binary_sensor.external_offpeak"
 
 
-async def test_powered_device_config(hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config):
+async def test_powered_device_config(
+    hass: HomeAssistant, skip_hass_states_get, init_solar_optimizer_central_config
+):
     """Test a simple device configuration"""
-    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
 
     assert result["step_id"] == "user"
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {}
 
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_POWERED_DEVICE})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_POWERED_DEVICE}
+    )
 
     assert result["step_id"] == "powered_device"
     assert result["type"] == FlowResultType.FORM
@@ -521,7 +568,9 @@ async def test_powered_device_config(hass: HomeAssistant, skip_hass_states_get, 
         CONF_OFFPEAK_TIME: "22:00",
     }
 
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input
+    )
     await hass.async_block_till_done()
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
