@@ -114,15 +114,7 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
         self._power_production_entity_id = config.data.get("power_production_entity_id")
         self._subscribe_to_events = config.data.get("subscribe_to_events")
 
-        if self._unsub_events is not None:
-            self._unsub_events()
-            self._unsub_events = None
-
-        if self._subscribe_to_events:
-            self._unsub_events = async_track_state_change_event(
-                self.hass,
-                [self._power_consumption_entity_id, self._power_production_entity_id],
-                self._async_on_change)
+        self._refresh_state_listener()
 
         self._sell_cost_entity_id = config.data.get("sell_cost_entity_id")
         self._buy_cost_entity_id = config.data.get("buy_cost_entity_id")
@@ -159,6 +151,32 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
             if (unsub := getattr(self, attr)) is not None:
                 unsub()
                 setattr(self, attr, None)
+
+    def _refresh_state_listener(self) -> None:
+        """Listen to configured input sensors and off-peak state entities."""
+        if self._unsub_events is not None:
+            self._unsub_events()
+            self._unsub_events = None
+
+        entity_ids = {
+            device.offpeak_entity_id
+            for device in self._devices
+            if device.offpeak_entity_id
+        }
+        if self._subscribe_to_events:
+            entity_ids.update(
+                entity_id
+                for entity_id in (
+                    self._power_consumption_entity_id,
+                    self._power_production_entity_id,
+                )
+                if entity_id
+            )
+
+        if entity_ids:
+            self._unsub_events = async_track_state_change_event(
+                self.hass, list(entity_ids), self._async_on_change
+            )
 
     async def _async_on_raz_time(self, _now=None) -> None:
         """Called each day at raz_time: clears any pending manual override so Solar
@@ -472,12 +490,15 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
         for i, dev in enumerate(self._devices):
             if dev.unique_id == device.unique_id:
                 self._devices[i] = device
+                self._refresh_state_listener()
                 return
         self._devices.append(device)
+        self._refresh_state_listener()
 
     def remove_device(self, unique_id: str):
         """Remove a device from the list of managed device"""
         for i, dev in enumerate(self._devices):
             if dev.unique_id == unique_id:
                 self._devices.pop(i)
+                self._refresh_state_listener()
                 return

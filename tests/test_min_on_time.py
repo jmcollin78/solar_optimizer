@@ -593,6 +593,198 @@ async def test_min_on_time_config_ko_3(
         assert device.should_be_forced_offpeak is should_be_forced_offpeak
 
 
+@pytest.mark.parametrize(
+    "tariff_state, expected",
+    [
+        ("on", True),
+        ("off", False),
+        ("unknown", False),
+        ("unavailable", False),
+    ],
+)
+@pytest.mark.parametrize("tariff_domain", ["binary_sensor", "input_boolean", "switch"])
+async def test_offpeak_entity_controls_forcing(
+    hass: HomeAssistant,
+    init_solar_optimizer_central_config,
+    tariff_domain,
+    tariff_state,
+    expected,
+):
+    """The enabled entity controls forcing even when the configured clock is in HC."""
+    tariff_entity_id = f"{tariff_domain}.zlinky_offpeak"
+    hass.states.async_set(tariff_entity_id, tariff_state)
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Equipement A",
+        unique_id="eqtEntityTariff",
+        data={
+            CONF_NAME: "Equipement A",
+            CONF_DEVICE_TYPE: CONF_DEVICE,
+            CONF_ENTITY_ID: "input_boolean.fake_device_a",
+            CONF_POWER_MAX: 1000,
+            CONF_CHECK_USABLE_TEMPLATE: "{{ True }}",
+            CONF_DURATION_MIN: 0,
+            CONF_ACTION_MODE: CONF_ACTION_MODE_ACTION,
+            CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+            CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
+            CONF_MAX_ON_TIME_PER_DAY_MIN: 60,
+            CONF_MIN_ON_TIME_PER_DAY_MIN: 30,
+            CONF_OFFPEAK_USE_ENTITY: True,
+            CONF_OFFPEAK_ENTITY_ID: tariff_entity_id,
+            # A configured time is ignored while external-entity mode is enabled.
+            CONF_OFFPEAK_TIME: "22:00",
+        },
+    )
+
+    device = await create_managed_device(hass, entry, "equipement_a")
+    assert device is not None
+    device._set_now(datetime(2024, 11, 10, 23, 0, tzinfo=get_tz(hass)))
+    device._next_date_available = device.now - timedelta(minutes=5)
+
+    assert device.offpeak_time is None
+    assert device.offpeak_use_entity is True
+    assert device.offpeak_entity_id == tariff_entity_id
+    coordinator = SolarOptimizerCoordinator.get_coordinator()
+    assert coordinator._unsub_events is not None
+    assert device.should_be_forced_offpeak is expected
+
+    with patch.object(coordinator, "async_refresh", new_callable=AsyncMock) as refresh:
+        hass.states.async_set(tariff_entity_id, "off" if tariff_state == "on" else "on")
+        await hass.async_block_till_done()
+        refresh.assert_awaited()
+
+
+async def test_external_offpeak_only_forces_its_configured_device(
+    hass: HomeAssistant,
+    init_solar_optimizer_central_config,
+):
+    """An external HC toggle forces only its device, not a schedule-based device."""
+    await async_setup_component(
+        hass,
+        INPUT_BOOLEAN_DOMAIN,
+        {
+            INPUT_BOOLEAN_DOMAIN: {
+                "schedule_device": {"name": "Schedule device"},
+                "entity_device": {"name": "Entity device"},
+                "external_offpeak": {"name": "External off-peak"},
+            }
+        },
+    )
+    for entity_id in (
+        "input_boolean.schedule_device",
+        "input_boolean.entity_device",
+        "input_boolean.external_offpeak",
+    ):
+        assert hass.states.get(entity_id) is not None
+
+    hass.states.async_set("sensor.fake_power_consumption", "0")
+    hass.states.async_set("sensor.fake_power_production", "0")
+    hass.states.async_set("input_number.fake_sell_cost", "1")
+    hass.states.async_set("input_number.fake_buy_cost", "1")
+    hass.states.async_set("input_number.fake_sell_tax_percent", "0")
+    hass.states.async_set("sensor.fake_battery_soc", "50")
+    hass.states.async_set("sensor.fake_battery_charge_power", "0")
+
+    def algorithm_requests_no_devices(devices, *_args):
+        return (
+            [
+                {
+                    "name": device.name,
+                    "state": False,
+                    "requested_power": device.power_max,
+                }
+                for device in devices
+            ],
+            1,
+            0,
+        )
+
+    coordinator = SolarOptimizerCoordinator.get_coordinator()
+    device_configs = [
+        {
+            CONF_NAME: "Schedule device",
+            CONF_DEVICE_TYPE: CONF_DEVICE,
+            CONF_ENTITY_ID: "input_boolean.schedule_device",
+            CONF_POWER_MAX: 1000,
+            CONF_CHECK_USABLE_TEMPLATE: "{{ True }}",
+            CONF_DURATION_MIN: 0,
+            CONF_DURATION_STOP_MIN: 0,
+            CONF_ACTION_MODE: CONF_ACTION_MODE_ACTION,
+            CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+            CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
+            CONF_MAX_ON_TIME_PER_DAY_MIN: 60,
+            CONF_MIN_ON_TIME_PER_DAY_MIN: 30,
+            CONF_OFFPEAK_TIME: "23:00",
+        },
+        {
+            CONF_NAME: "Entity device",
+            CONF_DEVICE_TYPE: CONF_DEVICE,
+            CONF_ENTITY_ID: "input_boolean.entity_device",
+            CONF_POWER_MAX: 1000,
+            CONF_CHECK_USABLE_TEMPLATE: "{{ True }}",
+            CONF_DURATION_MIN: 0,
+            CONF_DURATION_STOP_MIN: 0,
+            CONF_ACTION_MODE: CONF_ACTION_MODE_ACTION,
+            CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+            CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
+            CONF_MAX_ON_TIME_PER_DAY_MIN: 60,
+            CONF_MIN_ON_TIME_PER_DAY_MIN: 30,
+            CONF_OFFPEAK_USE_ENTITY: True,
+            CONF_OFFPEAK_ENTITY_ID: "input_boolean.external_offpeak",
+            # Its stored schedule must not be used while entity mode is enabled.
+            CONF_OFFPEAK_TIME: "23:00",
+        },
+    ]
+
+    devices = []
+    with patch.object(
+        coordinator._algo,
+        "recuit_simule",
+        side_effect=algorithm_requests_no_devices,
+    ):
+        for index, device_config in enumerate(device_configs):
+            entry = MockConfigEntry(
+                domain=DOMAIN,
+                title=device_config[CONF_NAME],
+                unique_id=f"independent_offpeak_{index}",
+                data=device_config,
+            )
+            device = await create_managed_device(
+                hass,
+                entry,
+                "schedule_device" if index == 0 else "entity_device",
+            )
+            device._set_now(datetime(2024, 11, 10, 22, 0, tzinfo=get_tz(hass)))
+            device._next_date_available = device.now - timedelta(minutes=1)
+            devices.append(device)
+
+        schedule_device, entity_device = devices
+        coordinator = SolarOptimizerCoordinator.get_coordinator()
+        assert schedule_device.should_be_forced_offpeak is False
+        assert entity_device.should_be_forced_offpeak is False
+
+        async def refresh_and_assert(schedule_forced, entity_forced, schedule_state, entity_state):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+            assert schedule_device.should_be_forced_offpeak is schedule_forced
+            assert entity_device.should_be_forced_offpeak is entity_forced
+            assert hass.states.get("switch.solar_optimizer_schedule_device").state == schedule_state
+            assert hass.states.get("switch.solar_optimizer_entity_device").state == entity_state
+            assert hass.states.get("sensor.on_time_today_solar_optimizer_schedule_device").attributes["should_be_forced_offpeak"] is schedule_forced
+            assert hass.states.get("sensor.on_time_today_solar_optimizer_entity_device").attributes["should_be_forced_offpeak"] is entity_forced
+
+        await refresh_and_assert(False, False, "off", "off")
+
+        hass.states.async_set("input_boolean.external_offpeak", "on")
+        await hass.async_block_till_done()
+        await refresh_and_assert(False, True, "off", "on")
+
+        hass.states.async_set("input_boolean.external_offpeak", "off")
+        await hass.async_block_till_done()
+        await refresh_and_assert(False, False, "off", "off")
+
+
 async def test_nominal_use_min_on_time(
     hass: HomeAssistant, init_solar_optimizer_central_config
 ):

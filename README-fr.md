@@ -107,7 +107,7 @@ Si une batterie est configurée dans l'intégration et que le seuil `battery_soc
 
 Une durée maximale d'utilisation quotidienne peut être configurée. Lorsqu'elle est atteinte, l'équipement n'est plus utilisable par l'algorithme, ce qui laisse davantage de puissance aux autres équipements.
 
-Une durée minimale de fonctionnement quotidienne peut également être configurée. Elle garantit une durée minimale de marche. Vous définissez l'heure de début des heures creuses (`offpeak_time`) et la durée minimale en minutes (`min_on_time_per_day_min`). Si cette durée n'est pas atteinte au début des heures creuses, l'équipement peut être activé jusqu'au début de la nouvelle journée (réglable dans l'intégration, 05:00 par défaut), jusqu'à ce que la durée maximale quotidienne soit atteinte (`max_on_time_per_day_min`) ou, en l'absence de maximum, pendant toute la période d'heures creuses. Cela permet, par exemple, d'assurer au chauffe-eau une durée minimale de fonctionnement et de garantir un temps de recharge suffisant pour la voiture avant le lendemain matin, même si la production solaire n'a pas suffi.
+Une durée minimale de fonctionnement quotidienne peut être configurée afin de garantir que l’équipement fonctionne pendant une durée minimale. Pour définir les heures creuses, vous pouvez saisir une heure de début (offpeak_time) ou activer le mode entité externe (offpeak_use_entity) et sélectionner une entité (offpeak_entity_id) : seul son état on indique que les heures creuses sont en cours. Définissez ensuite la durée minimale en minutes (min_on_time_per_day_min). Si elle n’est pas atteinte pendant les heures creuses, Solar Optimizer force l’équipement jusqu’à ce qu’elle le soit, jusqu’à ce que la durée maximale applicable soit atteinte (max_on_time_offpeak_min, ou max_on_time_per_day_min par défaut), ou jusqu’à la remise à zéro quotidienne (05:00 par défaut, configurable dans l’intégration). Cela permet, par exemple, de garantir un temps de chauffe ou de recharge suffisant avant le lendemain matin, même si la production solaire n’a pas suffi.
 
 Ces règles permettent à l'algorithme de ne piloter que les équipements réellement utiles à un instant donné. Elles sont réévaluées à chaque cycle.
 
@@ -221,7 +221,49 @@ Vous devez spécifier les attributs suivant :
 | `min_on_time_per_day_min`     | tous                                    | Durée minimale quotidienne de fonctionnement de l'équipement, en minutes. Si elle n'est pas atteinte au début des heures creuses, l'équipement est activé selon les limites quotidiennes.                                                      | 5                                                     | L'équipement fonctionnera au moins 5 minutes par jour, pendant la production solaire ou les heures creuses.                                                                                                                                         |
 | `measured_power_entity_id`    | tous (optionnel)                        | Un capteur qui mesure la puissance réellement consommée par l'équipement, en W ou kW (ex : prise connectée)                                                                                                                                  | sensor.lave_linge_puissance                           | Affichage seulement : la carte montre la puissance mesurée dans la barre et le graphique de puissance, avec la puissance configurée en pointillés. L'algorithme continue d'utiliser `power_max` comme budget.                                       |
 | `active_switch_is_override`   | tous (optionnel, décoché par défaut)    | Seulement si le switch **Respecter les changements manuels** est activé : allumer ou éteindre `switch.solar_optimizer_<name>` est respecté comme une reprise en main manuelle.                                                               | coché                                                 | Décoché : le switch Active est une simple commande que l'algorithme peut annuler. Un changement fait sur l'équipement lui-même est toujours respecté.                                                                                               |
-| `offpeak_time`                | tous                                    | L'heure de début des heures creuses au format hh:mm                                                                                                                                                                                          | 22:00                                                 | L'équipement pourra être allumé à 22h00 si la production de la journée n'a pas été suffisante                                                                                                                                                       |
+| `offpeak_time`                | tous                                    | L'heure de début des heures creuses au format hh:mm. Utilisée lorsque le mode capteur externe est désactivé.                                                                                                                                 | 22:00                                                 | L'équipement pourra être allumé à partir de 22h00 si sa durée minimale n'a pas été atteinte                                                                                                                                                         |
+| `offpeak_use_entity`          | tous (optionnel, décoché par défaut)    | Utiliser une entité booléenne externe à la place de l'horaire pour détecter les heures creuses.                                                                                                                                              | coché                                                 | Lorsque l'option est activée, l'état `on` indique les heures creuses. Les états `off`, `unknown` ou `unavailable` ne déclenchent pas le forçage et ne provoquent pas de repli sur l'horaire.                                                         |
+| `offpeak_entity_id`           | lorsque `offpeak_use_entity` est activé | Une entité `binary_sensor`, `input_boolean` ou `switch` qui indique l'état des heures creuses.                                                                                                                                               | `binary_sensor.zlinky_offpeak`                       | L'entité doit être à l'état `on` pour déclencher le forçage. Un changement d'état déclenche un nouveau cycle d'optimisation.                                                                                                                       |
+
+Par défaut, Solar Optimizer utilise `offpeak_time`. Pour utiliser les données TIC de Lixee/ZLinky, activez `offpeak_use_entity` et sélectionnez une entité booléenne à l'état `on` pendant les heures creuses. Les états `off`, `unknown` ou `unavailable` ne déclenchent pas le forçage. Décocher `offpeak_use_entity` conserve l'entité sélectionnée dans la configuration : elle est ignorée en mode horaire et pourra être réutilisée si vous réactivez l'option. Solar Optimizer ne décode pas directement les données ZLinky ; créez d'abord un capteur binaire Template Home Assistant comme expliqué ci-dessous.
+
+#### Créer un capteur binaire HC à partir du ZLinky
+
+Dans Home Assistant, allez dans **Paramètres > Appareils et services > Assistants > Créer un assistant > Template > Capteur binaire**. Créez un capteur binaire pour votre contrat et renseignez les deux champs **État** et **Disponibilité** avec les formules ci-dessous. Sélectionnez manuellement l'appareil LiXee dans le champ **Appareil** si ce sélecteur est disponible. `sensor.zlinky_ptec` et les valeurs PTEC ci-dessous sont des exemples : adaptez l'identifiant à votre entité TIC et les valeurs aux états réellement exposés par votre ZLinky et à votre contrat.
+
+Pour un contrat HP/HC :
+
+**État :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec == 'HC..' }}
+```
+
+**Disponibilité :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HC..', 'HP..'] }}
+```
+
+Pour Tempo (`HCJB`, `HCJW` et `HCJR` indiquent les heures creuses ; les variantes `HP` indiquent les heures pleines), créez un capteur binaire distinct avec les deux formules suivantes :
+
+**État :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HCJW', 'HCJR'] }}
+```
+
+**Disponibilité :**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HPJB', 'HCJW', 'HPJW', 'HCJR', 'HPJR'] }}
+```
+
+Si votre ZLinky expose `LTARF` plutôt que `PTEC`, ses libellés peuvent différer : adaptez les exemples aux valeurs réellement observées dans votre entité. La disponibilité rend le capteur indisponible en cas d'état TIC inattendu, au lieu de le traiter à tort comme des heures pleines. Sélectionnez ensuite ce capteur binaire dans `offpeak_entity_id`. Voir la [documentation LiXee du ZLinky](https://github.com/fairecasoimeme/Zlinky_TIC#subscription-optarif-values) et la [documentation des helpers Template](https://www.home-assistant.io/integrations/template/).
 
 ### Définir le template d'activation
 
@@ -751,7 +793,7 @@ Lorsque le bloc est **déplié**, les détails suivants apparaissent :
 - Indicateur d'utilisabilité par l'algorithme,
 - Indicateur d'attente,
 - Indicateur de forçage en heures creuses,
-- Heure des heures creuses,
+- Heure de début des heures creuses (en mode horaire),
 - Puissance requise et puissance courante,
 - Temps de marche / temps maximum journalier,
 - Seuil de SOC batterie (si configuré).

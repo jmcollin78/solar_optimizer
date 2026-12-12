@@ -8,6 +8,7 @@ from datetime import time
 
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.solar_optimizer import config_flow
 from custom_components.solar_optimizer.config_schema import (
@@ -242,9 +243,11 @@ async def test_simple_device_config(
         CONF_BATTERY_SOC_THRESHOLD: "{{ 50 }}",
         CONF_MAX_ON_TIME_PER_DAY_MIN: "{{ 10 }}",
         CONF_MIN_ON_TIME_PER_DAY_MIN: "{{ 1 }}",
-        CONF_OFFPEAK_TIME: "22:00",
+        CONF_OFFPEAK_USE_ENTITY: True,
+        CONF_OFFPEAK_ENTITY_ID: "binary_sensor.zlinky_offpeak",
     }
 
+    hass.states.async_set("binary_sensor.zlinky_offpeak", "on")
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input
     )
@@ -272,7 +275,30 @@ async def test_simple_device_config(
     assert data.get(CONF_BATTERY_SOC_THRESHOLD) == "{{ 50 }}"
     assert data.get(CONF_MAX_ON_TIME_PER_DAY_MIN) == "{{ 10 }}"
     assert data.get(CONF_MIN_ON_TIME_PER_DAY_MIN) == "{{ 1 }}"
-    assert data.get(CONF_OFFPEAK_TIME) == "22:00"
+    assert data.get(CONF_OFFPEAK_USE_ENTITY) is True
+    assert data.get(CONF_OFFPEAK_ENTITY_ID) == "binary_sensor.zlinky_offpeak"
+    assert data.get(CONF_OFFPEAK_TIME) is None
+
+
+async def test_offpeak_entity_is_required_on_the_device_form_when_enabled(hass: HomeAssistant, init_solar_optimizer_central_config):
+    """An enabled entity mode reports a missing entity without opening another step."""
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE})
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Device",
+            CONF_ENTITY_ID: "input_boolean.device",
+            CONF_POWER_MAX: "1000",
+            CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+            CONF_OFFPEAK_USE_ENTITY: True,
+        },
+    )
+
+    assert result["step_id"] == "device"
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {CONF_OFFPEAK_ENTITY_ID: "invalid_value"}
 
 
 def test_managed_device_schema_defaults_battery_threshold_to_zero():
@@ -331,6 +357,7 @@ async def _configure_device_without_battery_threshold(hass, device_type):
     )
     await hass.async_block_till_done()
     assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert CONF_OFFPEAK_ENTITY_ID not in result["data"]
     return result["data"]
 
 
@@ -352,6 +379,148 @@ async def test_powered_device_flow_defaults_battery_threshold_to_zero(
     )
 
     assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
+
+
+async def test_powered_device_entity_mode_is_configured_on_same_form(hass: HomeAssistant, init_solar_optimizer_central_config):
+    """The external entity can be configured in the powered-device form."""
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_POWERED_DEVICE})
+
+    hass.states.async_set("switch.external_offpeak", "on")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Powered device",
+            CONF_ENTITY_ID: "input_boolean.powered_device",
+            CONF_POWER_MAX: "1000",
+            CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+            CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
+            CONF_OFFPEAK_USE_ENTITY: True,
+            CONF_OFFPEAK_ENTITY_ID: "switch.external_offpeak",
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_OFFPEAK_USE_ENTITY] is True
+    assert result["data"][CONF_OFFPEAK_ENTITY_ID] == "switch.external_offpeak"
+
+
+@pytest.mark.parametrize("device_type", [CONF_DEVICE, CONF_POWERED_DEVICE])
+async def test_options_flow_switches_between_entity_and_schedule_modes(hass: HomeAssistant, device_type):
+    """Both options forms retain an entity while schedule mode ignores it."""
+    hass.states.async_set("binary_sensor.external_offpeak", "on")
+    step_id = "device" if device_type == CONF_DEVICE else "powered_device"
+    device_data = {
+        CONF_DEVICE_TYPE: device_type,
+        CONF_NAME: "Device",
+        CONF_ENTITY_ID: "switch.device",
+        CONF_POWER_MAX: "1000",
+        CONF_ACTIVATION_SERVICE: "switch/turn_on",
+        CONF_OFFPEAK_USE_ENTITY: True,
+        CONF_OFFPEAK_ENTITY_ID: "binary_sensor.external_offpeak",
+    }
+    if device_type == CONF_POWERED_DEVICE:
+        device_data[CONF_DEACTIVATION_SERVICE] = "switch/turn_off"
+    entry = MockConfigEntry(
+        domain=config_flow.DOMAIN,
+        title="Device",
+        unique_id=f"{device_type}_with_offpeak_entity",
+        data=device_data,
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["step_id"] == step_id
+    assert result["type"] == FlowResultType.FORM
+
+    keep_entity_input = {
+        CONF_NAME: "Device",
+        CONF_ENTITY_ID: "switch.device",
+        CONF_POWER_MAX: "1000",
+        CONF_ACTIVATION_SERVICE: "switch/turn_on",
+        CONF_OFFPEAK_USE_ENTITY: True,
+        CONF_OFFPEAK_ENTITY_ID: "binary_sensor.external_offpeak",
+    }
+    if device_type == CONF_POWERED_DEVICE:
+        keep_entity_input[CONF_DEACTIVATION_SERVICE] = "switch/turn_off"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], keep_entity_input)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_OFFPEAK_USE_ENTITY] is True
+    assert entry.data[CONF_OFFPEAK_ENTITY_ID] == "binary_sensor.external_offpeak"
+
+    missing_entity_input = {
+        CONF_NAME: "Device",
+        CONF_ENTITY_ID: "switch.device",
+        CONF_POWER_MAX: "1000",
+        CONF_ACTIVATION_SERVICE: "switch/turn_on",
+        CONF_OFFPEAK_USE_ENTITY: True,
+    }
+    if device_type == CONF_POWERED_DEVICE:
+        missing_entity_input[CONF_DEACTIVATION_SERVICE] = "switch/turn_off"
+
+    # The entity selector rejects empty values before the flow handler receives them.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    for cleared_entity_id in (None, ""):
+        cleared_entity_input = {
+            **missing_entity_input,
+            CONF_OFFPEAK_ENTITY_ID: cleared_entity_id,
+        }
+        with pytest.raises(InvalidData):
+            await hass.config_entries.options.async_configure(result["flow_id"], cleared_entity_input)
+
+    result = await hass.config_entries.options.async_configure(result["flow_id"], keep_entity_input)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+
+    # If Home Assistant omits the unchanged optional selector value, retain the
+    # saved entity while external-entity mode remains enabled.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], missing_entity_input)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_OFFPEAK_ENTITY_ID] == "binary_sensor.external_offpeak"
+
+    # Omission cannot initialize external mode without a previously saved entity.
+    fresh_entry_data = device_data.copy()
+    fresh_entry_data.pop(CONF_OFFPEAK_USE_ENTITY)
+    fresh_entry_data.pop(CONF_OFFPEAK_ENTITY_ID)
+    fresh_entry = MockConfigEntry(
+        domain=config_flow.DOMAIN,
+        title="New device",
+        unique_id=f"{device_type}_without_offpeak_entity",
+        data=fresh_entry_data,
+    )
+    fresh_entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(fresh_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], missing_entity_input)
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == step_id
+    assert result["errors"] == {CONF_OFFPEAK_ENTITY_ID: "invalid_value"}
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["step_id"] == step_id
+    schedule_input = {
+        CONF_NAME: "Device",
+        CONF_ENTITY_ID: "switch.device",
+        CONF_POWER_MAX: "1000",
+        CONF_ACTIVATION_SERVICE: "switch/turn_on",
+        CONF_OFFPEAK_USE_ENTITY: False,
+    }
+    if device_type == CONF_POWERED_DEVICE:
+        schedule_input[CONF_DEACTIVATION_SERVICE] = "switch/turn_off"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        schedule_input,
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_OFFPEAK_USE_ENTITY] is False
+    assert entry.data[CONF_OFFPEAK_ENTITY_ID] == "binary_sensor.external_offpeak"
+
+    # Re-enable entity mode without resubmitting the unchanged selector value.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], missing_entity_input)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_OFFPEAK_USE_ENTITY] is True
+    assert entry.data[CONF_OFFPEAK_ENTITY_ID] == "binary_sensor.external_offpeak"
 
 
 async def test_powered_device_config(

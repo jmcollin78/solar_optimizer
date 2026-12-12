@@ -112,7 +112,7 @@ If a battery is specified when configuring the integration and if the threshold 
 
 A maximum daily usage time is optionally configurable. If it is valued and if the duration of use of the equipment is exceeded, then the equipment will not be usable by the algorithm and therefore leaves power for other equipment.
 
-A minimum daily usage time is also optionally configurable. This parameter ensures that the equipment will be on for a certain minimum duration. You specify at what time the off-peak hours start (`offpeak_time`) and the minimum duration in minutes (`min_on_time_per_day_min`). If at the time indicated by `offpeak_time`, the minimum activation duration has not been reached, then the equipment is activated until the change of day (configurable in the integration and 05:00 by default) or until the maximum usage is reached (`max_on_time_per_day_min`) or during all the off-peak hours if `max_on_time_per_day_min` is not set. This ensures that the water heater or the car will be charged the next morning even if the solar production has not allowed the device to be recharged. It is up to you to invent the uses of this function.
+A minimum daily usage time is also optionally configurable. This parameter ensures that the equipment will be on for a certain minimum duration. Set an off-peak start time (`offpeak_time`) or enable an external boolean entity (`offpeak_use_entity` with `offpeak_entity_id`), along with the minimum duration in minutes (`min_on_time_per_day_min`). If the minimum activation duration has not been reached when off-peak hours begin, the equipment is activated until the daily reset (configurable in the integration and 05:00 by default) or until the maximum usage is reached (`max_on_time_per_day_min`).
 
 These 5 rules allow the algorithm to only order what is really useful at a time t. These rules are re-evaluated at each cycle.
 
@@ -235,7 +235,49 @@ You need to specify the following attributes:
 | `min_on_time_per_day_min`     | All                                  | The minimum number of minutes the device should be on per day. If this threshold is not reached by the start of off-peak hours, the device will be activated until the start of the day or until `max_on_time_per_day_min` is reached. | 5                                                | The device will run for at least 5 minutes per day, either during solar production or during off-peak hours.                                                                                                      |
 | `measured_power_entity_id`    | All (optional)                       | A sensor measuring the real power consumption of the device, in W or kW (e.g. a smart plug).                                                                                                                                           | sensor.washing_machine_power                     | Display only: the card shows the measured power in the power bar and the power graph, with the configured power as a dashed reference line. The algorithm keeps using `power_max` as its budget.                  |
 | `active_switch_is_override`   | All (optional, unchecked by default) | Only with the **Respect manual changes** switch on: turning `switch.solar_optimizer_<name>` on or off is respected as a manual override.                                                                                               | checked                                          | Unchecked: the Active switch is a plain command the algorithm may revert. A change made on the device itself is always respected.                                                                                 |
-| `offpeak_time`                | All                                  | The start time of off-peak hours in `hh:mm` format.                                                                                                                                                                                    | 22:00                                            | The device may be turned on at 22:00 if solar production during the day was insufficient.                                                                                                                         |
+| `offpeak_time`                | All                                  | The start time of off-peak hours in `hh:mm` format. Used when external-entity mode is disabled.                                                                                                                                       | 22:00                                            | The device may be turned on from 22:00 until the daily reset if its minimum runtime has not been reached.                                                                                                         |
+| `offpeak_use_entity`          | All (optional, unchecked by default) | Use an external boolean entity instead of the configured time to detect off-peak hours.                                                                                                                                              | checked                                          | When enabled, the entity's `on` state means off-peak. `off`, `unknown`, or `unavailable` do not trigger forcing, and there is no fallback to the configured time.                                                  |
+| `offpeak_entity_id`           | When `offpeak_use_entity` is enabled | A `binary_sensor`, `input_boolean`, or `switch` entity that reports the current off-peak status.                                                                                                                                      | `binary_sensor.zlinky_offpeak`                   | The selected entity must be `on` for off-peak forcing. State changes trigger a new optimization cycle.                                                                                                           |
+
+By default, Solar Optimizer keeps using `offpeak_time`. To use ZLinky/TIC data, enable `offpeak_use_entity` and select a boolean entity whose state is `on` during off-peak hours. The states `off`, `unknown`, and `unavailable` do not trigger forcing. Unchecking `offpeak_use_entity` retains the selected entity in the configuration: it is ignored in timetable mode and can be reused if you enable the option again. Solar Optimizer does not decode ZLinky data directly; first create a Home Assistant Template binary sensor as described below.
+
+#### Create an off-peak binary sensor from ZLinky
+
+In Home Assistant, go to **Settings > Devices & services > Helpers > Create helper > Template > Binary sensor**. Create one binary sensor for your tariff and fill in both the **State** and **Availability** fields with the formulas below. Manually select the LiXee device in the helper's **Device** field if this selector is available. `sensor.zlinky_ptec` and the PTEC values below are examples: adapt the entity ID to your TIC sensor and the values to the states actually exposed by your ZLinky and your tariff.
+
+For an HP/HC tariff:
+
+**State:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec == 'HC..' }}
+```
+
+**Availability:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HC..', 'HP..'] }}
+```
+
+For Tempo (`HCJB`, `HCJW`, and `HCJR` mean off-peak; their `HP` variants mean peak), create a separate binary sensor with these two formulas:
+
+**State:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HCJW', 'HCJR'] }}
+```
+
+**Availability:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HPJB', 'HCJW', 'HPJW', 'HCJR', 'HPJR'] }}
+```
+
+If your ZLinky exposes `LTARF` instead of `PTEC`, its labels may differ: adapt the examples to the values actually shown by your entity. Availability makes the binary sensor unavailable for an unexpected TIC state instead of incorrectly treating it as peak. Then select this binary sensor as `offpeak_entity_id`. See the [LiXee ZLinky documentation](https://github.com/fairecasoimeme/Zlinky_TIC#subscription-optarif-values) and Home Assistant's [Template helper documentation](https://www.home-assistant.io/integrations/template/).
 
 ### Defining the Active Template
 
