@@ -336,7 +336,7 @@ class SolarOptimizerCard extends HTMLElement {
             border-color: var(--divider-color, #ccc);
             color: var(--disabled-text-color, #9e9e9e);
           }
-          solar-optimizer-card .so-offpeak-unavailable {
+          solar-optimizer-card .so-info-value.so-offpeak-unavailable {
             color: var(--error-color, #f44336);
           }
           solar-optimizer-card .so-info-grid {
