@@ -192,6 +192,9 @@ class TodayOnTimeSensor(RestoreSensor):
                     "on_time_hms",
                     "raz_time",
                     "should_be_forced_offpeak",
+                    "offpeak_use_entity",
+                    "offpeak_entity_id",
+                    "offpeak_entity_available",
                 }
             )
         )
@@ -267,6 +270,10 @@ class TodayOnTimeSensor(RestoreSensor):
         self.update_custom_attributes()
         self.async_write_ha_state()
 
+        # Register after restoring the native value: coordinator updates call
+        # update_custom_attributes(), which formats that value as a duration.
+        self.async_on_remove(self._coordinator.async_add_listener(self._handle_coordinator_update))
+
     async def _async_restore_on_time(self) -> int:
         """The on_time in seconds before the restart. The sensor data stored by RestoreSensor
         holds the native value in seconds, whatever the display unit chosen in the entity
@@ -316,6 +323,12 @@ class TodayOnTimeSensor(RestoreSensor):
             return
 
         self._refresh_on_time()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Refresh the card's off-peak attributes after an optimizer update."""
+        self.update_custom_attributes()
+        self.async_write_ha_state()
 
     def _refresh_on_time(self) -> None:
         """Account the on time using the current value of the device is_active.
@@ -382,6 +395,9 @@ class TodayOnTimeSensor(RestoreSensor):
             "raz_time": self._coordinator.raz_time,
             "should_be_forced_offpeak": self._device.should_be_forced_offpeak,
             "offpeak_time": self._device.offpeak_time,
+            "offpeak_use_entity": self._device.offpeak_use_entity,
+            "offpeak_entity_id": self._device.offpeak_entity_id,
+            "offpeak_entity_available": self._device.offpeak_entity_available,
         }
 
     @property

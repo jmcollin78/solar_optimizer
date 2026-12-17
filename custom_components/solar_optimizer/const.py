@@ -87,6 +87,8 @@ CONF_BATTERY_SOC_THRESHOLD = "battery_soc_threshold"
 CONF_MAX_ON_TIME_PER_DAY_MIN = "max_on_time_per_day_min"
 CONF_MIN_ON_TIME_PER_DAY_MIN = "min_on_time_per_day_min"
 CONF_OFFPEAK_TIME = "offpeak_time"
+CONF_OFFPEAK_USE_ENTITY = "offpeak_use_entity"
+CONF_OFFPEAK_ENTITY_ID = "offpeak_entity_id"
 CONF_OFFPEAK_POWER = "offpeak_power"
 CONF_MAX_ON_TIME_OFFPEAK_MIN = "max_on_time_offpeak_min"
 
