@@ -55,18 +55,6 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
             "Into ConfigFlow.async_step_%s user_input=%s", step_id, user_input
         )
 
-        if (
-            user_input is not None
-            and step_id in {"device", "powered_device"}
-            and user_input.get(CONF_OFFPEAK_USE_ENTITY) is True
-            and CONF_OFFPEAK_ENTITY_ID not in user_input
-            and self._infos.get(CONF_OFFPEAK_ENTITY_ID)
-        ):
-            user_input = {
-                **user_input,
-                CONF_OFFPEAK_ENTITY_ID: self._infos[CONF_OFFPEAK_ENTITY_ID],
-            }
-
         defaults = self._infos.copy()
         errors = {}
 
@@ -106,10 +94,6 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         self._infos.update(user_input)
         for key, _ in data_schema.schema.items():
             if key not in user_input and isinstance(key, vol.Marker):
-                # Keep the selected off-peak entity when entity mode is disabled;
-                # it is ignored in schedule mode and can be reused if re-enabled.
-                if key == CONF_OFFPEAK_ENTITY_ID:
-                    continue
                 _LOGGER.debug(
                     "add_empty_values_to_user_input: %s is not in user_input", key
                 )
@@ -153,21 +137,24 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
                 raise InvalidTime(conf)
 
         if step_id not in {"device", "powered_device"}:
+            if step_id == "device_central":
+                offpeak_entity_id = data.get(CONF_OFFPEAK_ENTITY_ID)
+                if offpeak_entity_id and (
+                    not isinstance(offpeak_entity_id, str)
+                    or offpeak_entity_id.split(".", 1)[0]
+                    not in {
+                        "binary_sensor",
+                        "input_boolean",
+                        "switch",
+                    }
+                ):
+                    raise ConfigurationError(CONF_OFFPEAK_ENTITY_ID)
             return
 
         use_offpeak_entity = data.get(CONF_OFFPEAK_USE_ENTITY) is True
         if use_offpeak_entity:
-            offpeak_entity_id = data.get(CONF_OFFPEAK_ENTITY_ID)
-            if not isinstance(offpeak_entity_id, str) or not offpeak_entity_id:
-                raise ConfigurationError(CONF_OFFPEAK_ENTITY_ID)
-            if offpeak_entity_id.split(".", 1)[0] not in {
-                "binary_sensor",
-                "input_boolean",
-                "switch",
-            }:
-                raise ConfigurationError(CONF_OFFPEAK_ENTITY_ID)
-            if self.hass.states.get(offpeak_entity_id) is None:
-                raise UnknownEntity(CONF_OFFPEAK_ENTITY_ID)
+            if not self._coordinator or not self._coordinator.offpeak_entity_id:
+                raise ConfigurationError(CONF_OFFPEAK_USE_ENTITY)
         else:
             try:
                 offpeak_time = data.get(CONF_OFFPEAK_TIME)
@@ -326,7 +313,8 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         )
 
     async def _async_finalize_device_config(self) -> FlowResult:
-        """Save the device while retaining its off-peak entity for later reuse."""
+        """Save device configuration without a per-device off-peak entity."""
+        self._infos.pop(CONF_OFFPEAK_ENTITY_ID, None)
         return await self.async_step_finalize()
 
     def is_matching(self, entry: ConfigEntry) -> bool:

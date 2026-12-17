@@ -61,6 +61,11 @@ central_config_schema = vol.Schema(
         vol.Optional(CONF_BATTERY_CHARGE_POWER_ENTITY_ID): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=[SENSOR_DOMAIN, INPUT_NUMBER_DOMAIN])
         ),
+        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN]
+            )
+        ),
         vol.Optional(CONF_RAZ_TIME, default=DEFAULT_RAZ_TIME): str,
     }
 )
@@ -96,11 +101,6 @@ managed_device_schema = vol.Schema(
         vol.Optional(CONF_MAX_ON_TIME_OFFPEAK_MIN): str,
         vol.Optional(CONF_OFFPEAK_TIME): str,
         vol.Optional(CONF_OFFPEAK_USE_ENTITY, default=False): cv.boolean,
-        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(
-            selector.EntitySelectorConfig(
-                domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN]
-            )
-        ),
         vol.Optional(CONF_ACTIVE_SWITCH_IS_OVERRIDE, default=False): cv.boolean,
     }
 )
@@ -160,11 +160,6 @@ power_managed_device_schema = vol.Schema(
         vol.Optional(CONF_MAX_ON_TIME_OFFPEAK_MIN): str,
         vol.Optional(CONF_OFFPEAK_TIME): str,
         vol.Optional(CONF_OFFPEAK_USE_ENTITY, default=False): cv.boolean,
-        vol.Optional(CONF_OFFPEAK_ENTITY_ID): selector.EntitySelector(
-            selector.EntitySelectorConfig(
-                domain=[BINARY_SENSOR_DOMAIN, INPUT_BOOLEAN_DOMAIN, SWITCH_DOMAIN]
-            )
-        ),
         vol.Optional(CONF_ACTIVE_SWITCH_IS_OVERRIDE, default=False): cv.boolean,
         vol.Optional(CONF_OFFPEAK_POWER): str,
     }

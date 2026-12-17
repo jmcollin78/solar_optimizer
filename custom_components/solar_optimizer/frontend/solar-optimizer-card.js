@@ -336,6 +336,9 @@ class SolarOptimizerCard extends HTMLElement {
             border-color: var(--divider-color, #ccc);
             color: var(--disabled-text-color, #9e9e9e);
           }
+          solar-optimizer-card .so-info-value.so-offpeak-unavailable {
+            color: var(--error-color, #f44336);
+          }
           solar-optimizer-card .so-info-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -714,11 +717,15 @@ class SolarOptimizerCard extends HTMLElement {
       const offpeakEntityState = offpeakUseEntity && sensorAttrs.offpeak_entity_id
         ? this._hass.states[sensorAttrs.offpeak_entity_id]?.state
         : null;
-      const offpeakStatus = offpeakEntityState === 'on'
-        ? t('offpeakNow')
-        : offpeakEntityState === 'off'
-          ? t('offpeakNotNow')
-          : t('offpeakUnavailable');
+      const offpeakEntityUnavailable = offpeakUseEntity && (
+        sensorAttrs.offpeak_entity_available === false
+        || !['on', 'off'].includes(offpeakEntityState)
+      );
+      const offpeakStatus = offpeakEntityUnavailable
+        ? t('offpeakUnavailable')
+        : offpeakEntityState === 'on'
+          ? t('offpeakNow')
+          : t('offpeakNotNow');
 
       // -1 est la sentinelle backend signifiant "puissance non configurable" : on le traite comme 0
       const powerMin = (attrs.power_min != null && attrs.power_min >= 0) ? attrs.power_min : 0;
@@ -882,7 +889,7 @@ class SolarOptimizerCard extends HTMLElement {
           ${offpeakUseEntity ? `
           <div class="so-info-item">
             <span class="so-info-label">${t('offpeakHours')}</span>
-            <span class="so-info-value">${offpeakStatus}</span>
+            <span class="so-info-value ${offpeakEntityUnavailable ? 'so-offpeak-unavailable' : ''}">${offpeakStatus}</span>
           </div>
           ` : offpeakTime ? `
           <div class="so-info-item">

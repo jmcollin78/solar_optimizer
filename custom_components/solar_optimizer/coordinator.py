@@ -31,6 +31,7 @@ from .const import (
     SOLAR_OPTIMIZER_DOMAIN,
     DEFAULT_RAZ_TIME,
     ConfigurationError,
+    CONF_OFFPEAK_ENTITY_ID,
 )
 from .managed_device import ManagedDevice
 from .simulated_annealing_algo import SimulatedAnnealingAlgorithm
@@ -77,6 +78,7 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
         self._last_production: float = 0.0
         self._battery_soc_entity_id: str = None
         self._battery_charge_power_entity_id: str = None
+        self._offpeak_entity_id: str | None = None
         self._raz_time: time = None
 
         self._central_config_done = False
@@ -106,13 +108,13 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
             config.data.get("refresh_period_sec") or DEFAULT_REFRESH_PERIOD_SEC
         )
         self.update_interval = timedelta(seconds=refresh_period_sec)
-        self._schedule_refresh()
 
         self._power_consumption_entity_id = config.data.get(
             "power_consumption_entity_id"
         )
         self._power_production_entity_id = config.data.get("power_production_entity_id")
         self._subscribe_to_events = config.data.get("subscribe_to_events")
+        self._offpeak_entity_id = config.data.get(CONF_OFFPEAK_ENTITY_ID)
 
         self._refresh_state_listener()
 
@@ -192,7 +194,6 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
 
     async def _async_on_change(self, event: Event[EventStateChangedData]) -> None:
         await self.async_refresh()
-        self._schedule_refresh()
 
     async def _async_update_data(self):
         _LOGGER.info("Refreshing Solar Optimizer calculation")
@@ -448,6 +449,11 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
     def is_central_config_done(self) -> bool:
         """Return True if the central config is done"""
         return self._central_config_done
+
+    @property
+    def offpeak_entity_id(self) -> str | None:
+        """Return the globally configured entity used to indicate off-peak hours."""
+        return self._offpeak_entity_id
 
     @property
     def devices(self) -> list[ManagedDevice]:

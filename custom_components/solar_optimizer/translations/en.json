@@ -27,7 +27,8 @@
                     "smooth_production": "Smooth the solar production",
                     "battery_soc_entity_id": "Battery state of charge",
                     "battery_charge_power_entity_id": "Battery charging power",
-                    "raz_time": "Reset counter time"
+                    "raz_time": "Reset counter time",
+                    "offpeak_entity_id": "Global off-peak status entity"
                 },
                 "data_description": {
                     "refresh_period_sec": "Even with no new data, refresh at least in with this period in seconds. Warning heavy calculations are done at each period, so keep an eye on the CPU load. Don't refresh to often",
@@ -40,7 +41,8 @@
                     "smooth_production": "If checked, the solar production will be smoothed to avoid hard variation",
                     "battery_soc_entity_id": "The entity id of the battery state of charge in %. If you don't have battery, keep it empty",
                     "battery_charge_power_entity_id": "The entity id of the battery power net charging rate in watt. It should be negative if battery is charging and positive if battery is discharging. Keep it empty if no solar battery is used.",
-                    "raz_time": "Time to reset active time counters. Should be before first exposure to sunlight but not too early to allow enough time for night activation"
+                    "raz_time": "Time to reset active time counters. Should be before first exposure to sunlight but not too early to allow enough time for night activation",
+                    "offpeak_entity_id": "Shared by all devices using entity mode. Only `on` means off-peak. If unavailable, off-peak forcing is suspended and reported on the card."
                 }
             },
             "device": {
@@ -64,8 +66,7 @@
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
-                    "offpeak_entity_id": "Off-peak status entity"
+                    "offpeak_use_entity": "Use the global off-peak entity instead of the schedule"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -84,9 +85,8 @@
                     "max_on_time_per_day_min": "The maximum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time until max time is reached",
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
-                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
-                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
+                    "offpeak_time": "Start time in HH:MM format. Used when global entity mode is disabled for this device.",
+                    "offpeak_use_entity": "Check this to use the shared entity configured in Solar Optimizer's common settings. Leave it unchecked to use this device's configured start time. The `on` state triggers forcing; if the entity is unavailable, off-peak forcing is suspended and an error is logged."
                 }
             },
             "powered_device": {
@@ -117,8 +117,7 @@
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_power": "Power during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
-                    "offpeak_entity_id": "Off-peak status entity"
+                    "offpeak_use_entity": "Use the global off-peak entity instead of the schedule"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -144,9 +143,8 @@
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_power": "Power explicitly sent during off-peak forcing. Defaults to power_max and must match the configured power range and step.",
-                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
-                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
+                    "offpeak_time": "Start time in HH:MM format. Used when global entity mode is disabled for this device.",
+                    "offpeak_use_entity": "Check this to use the shared entity configured in Solar Optimizer's common settings. Leave it unchecked to use this device's configured start time. The `on` state triggers forcing; if the entity is unavailable, off-peak forcing is suspended and an error is logged."
                 }
             }
         },
@@ -183,7 +181,8 @@
                     "smooth_production": "Smooth the solar production",
                     "battery_soc_entity_id": "Battery state of charge",
                     "battery_charge_power_entity_id": "Battery charging power",
-                    "raz_time": "Reset counter time"
+                    "raz_time": "Reset counter time",
+                    "offpeak_entity_id": "Global off-peak status entity"
                 },
                 "data_description": {
                     "refresh_period_sec": "Even with no new data, refresh at least in with this period in seconds. Warning heavy calculations are done at each period, so keep an eye on the CPU load. Don't refresh to often",
@@ -196,7 +195,8 @@
                     "smooth_production": "If checked, the solar production will be smoothed to avoid hard variation",
                     "battery_soc_entity_id": "The entity id of the battery state of charge in %. If you don't have battery, keep it empty",
                     "battery_charge_power_entity_id": "The entity id of the battery power net charging rate in watt. It should be negative if battery is charging and positive if battery is discharging. Keep it empty if no solar battery is used.",
-                    "raz_time": "Time to reset active time counters. Should be before first exposure to sunlight but not too early to allow enough time for night activation"
+                    "raz_time": "Time to reset active time counters. Should be before first exposure to sunlight but not too early to allow enough time for night activation",
+                    "offpeak_entity_id": "Shared by all devices using entity mode. Only `on` means off-peak. If unavailable, off-peak forcing is suspended and reported on the card."
                 }
             },
             "device": {
@@ -220,8 +220,7 @@
                     "min_on_time_per_day_min": "Min on time per day",
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
-                    "offpeak_entity_id": "Off-peak status entity"
+                    "offpeak_use_entity": "Use the global off-peak entity instead of the schedule"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -240,9 +239,8 @@
                     "max_on_time_per_day_min": "The maximum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time until max time is reached",
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
-                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
-                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
+                    "offpeak_time": "Start time in HH:MM format. Used when global entity mode is disabled for this device.",
+                    "offpeak_use_entity": "Check this to use the shared entity configured in Solar Optimizer's common settings. Leave it unchecked to use this device's configured start time. The `on` state triggers forcing; if the entity is unavailable, off-peak forcing is suspended and an error is logged."
                 }
             },
             "powered_device": {
@@ -273,8 +271,7 @@
                     "max_on_time_offpeak_min": "Max on time during off-peak hours",
                     "offpeak_power": "Power during off-peak hours",
                     "offpeak_time": "Off-peak start time",
-                    "offpeak_use_entity": "Use an external entity instead of the off-peak schedule",
-                    "offpeak_entity_id": "Off-peak status entity"
+                    "offpeak_use_entity": "Use the global off-peak entity instead of the schedule"
                 },
                 "data_description": {
                     "name": "The name of the device",
@@ -300,9 +297,8 @@
                     "min_on_time_per_day_min": "The minimum time per day in state on in minutes. Can be a number or a template. If minium time is not reached during daylight, it will be activated during offpeak time",
                     "max_on_time_offpeak_min": "Maximum forced running time during off-peak hours in minutes. Defaults to the daily maximum and must be between the daily minimum and maximum.",
                     "offpeak_power": "Power explicitly sent during off-peak forcing. Defaults to power_max and must match the configured power range and step.",
-                    "offpeak_time": "Start time in HH:MM format. Used when external sensor mode is disabled.",
-                    "offpeak_use_entity": "Check this to use a Home Assistant boolean entity instead of the configured start time. The entity selector remains visible when this option is unchecked, but its value is ignored. Only `on` means off-peak; `off`, `unknown`, or `unavailable` do not force the device and never fall back to the schedule.",
-                    "offpeak_entity_id": "Choose a binary_sensor, input_boolean, or switch. This field is required when external-entity mode is enabled; its `on` state indicates off-peak hours."
+                    "offpeak_time": "Start time in HH:MM format. Used when global entity mode is disabled for this device.",
+                    "offpeak_use_entity": "Check this to use the shared entity configured in Solar Optimizer's common settings. Leave it unchecked to use this device's configured start time. The `on` state triggers forcing; if the entity is unavailable, off-peak forcing is suspended and an error is logged."
                 }
             }
         },

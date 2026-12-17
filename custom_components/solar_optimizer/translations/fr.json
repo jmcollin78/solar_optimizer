@@ -27,7 +27,8 @@
                     "smooth_production": "Lisser la production solaire",
                     "battery_soc_entity_id": "Etat de charge de la batterie",
                     "battery_charge_power_entity_id": "Puissance de charge nette de la batterie",
-                    "raz_time": "Heure de remise à zéro"
+                    "raz_time": "Heure de remise à zéro",
+                    "offpeak_entity_id": "Entité globale indiquant les heures creuses"
                 },
                 "data_description": {
                     "refresh_period_sec": "Période de rafraichissement en secondes. Attention des calculs lourds sont effectués à chaque période. Ne pas rafraichir trop souvent",
@@ -40,7 +41,8 @@
                     "smooth_production": "Si coché, la production solaire sera lissée pour éviter les variations brutales",
                     "battery_soc_entity_id": "Etat de charge de la batterie en %. Si vous n'avez pas de batterie, laissez vide",
                     "battery_charge_power_entity_id": "L'entity_id qui mesure la charger nette de la batterie instantanée. Doit-être exprimé en watts, être positif si la batterie se décharge et négatif si la batterie charge. Laissez vide si vous n'avez pas de batterie solaire.",
-                    "raz_time": "Heure de remise à zéro des compteurs de temps passés. Devrait être avant la première exposition au soleil mais pas trop tôt pour laisser du temps à l'activation de nuit"
+                    "raz_time": "Heure de remise à zéro des compteurs de temps passés. Devrait être avant la première exposition au soleil mais pas trop tôt pour laisser du temps à l'activation de nuit",
+                    "offpeak_entity_id": "Entité binaire commune à tous les équipements utilisant le mode entité. Seul l’état `on` indique les heures creuses. Si elle est indisponible, le forçage HC est suspendu et signalé dans la carte."
                 }
             },
             "device": {
@@ -64,8 +66,7 @@
                     "min_on_time_per_day_min": "Temps min par jour",
                     "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
                     "offpeak_time": "Heure de début des heures creuses",
-                    "offpeak_use_entity": "Remplacer l’horaire HC par une entité externe",
-                    "offpeak_entity_id": "Entité indiquant les heures creuses"
+                    "offpeak_use_entity": "Utiliser l’entité HC globale à la place de l’horaire"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
@@ -84,9 +85,8 @@
                     "max_on_time_per_day_min": "Le temps maximum par jour en état allumé en minutes. Si le temps minimum n'est pas atteint pendant la journée, il sera activé pendant l'heure creuse à concurrence du temps maximum",
                     "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
-                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode capteur externe est désactivé.",
-                    "offpeak_use_entity": "Cochez cette option pour utiliser une entité booléenne Home Assistant à la place de l’heure configurée. Le sélecteur d’entité reste visible si cette option est décochée, mais sa valeur est ignorée. Seul l’état `on` indique les heures creuses ; `off`, `unknown` et `unavailable` ne déclenchent pas le forçage et ne provoquent jamais de repli sur l’horaire.",
-                    "offpeak_entity_id": "Choisissez un binary_sensor, input_boolean ou switch. Cette entité est obligatoire lorsque l’option d’entité externe est cochée ; son état `on` indique les heures creuses."
+                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode entité globale est désactivé pour cet équipement.",
+                    "offpeak_use_entity": "Cochez cette option pour utiliser l’entité HC commune configurée dans les paramètres de Solar Optimizer. Décochez-la pour utiliser l’heure de début définie pour cet équipement. L’état `on` déclenche le forçage ; si l’entité est indisponible, le forçage HC est suspendu et une erreur est enregistrée."
                 }
             },
             "powered_device": {
@@ -116,9 +116,8 @@
                     "min_on_time_per_day_min": "Temps min par jour",
                     "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
                     "offpeak_power": "Puissance pendant les heures creuses",
-                    "offpeak_time": "Heure de d?but des heures creuses",
-                    "offpeak_use_entity": "Remplacer l’horaire HC par une entité externe",
-                    "offpeak_entity_id": "Entité indiquant les heures creuses"
+                    "offpeak_time": "Heure de début des heures creuses",
+                    "offpeak_use_entity": "Utiliser l’entité HC globale à la place de l’horaire"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
@@ -144,9 +143,8 @@
                     "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
                     "offpeak_power": "Puissance explicitement envoyée pendant le forçage en heures creuses. Vaut power_max par défaut et doit respecter la plage et le pas de puissance configurés.",
-                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode capteur externe est désactivé.",
-                    "offpeak_use_entity": "Cochez cette option pour utiliser une entité booléenne Home Assistant à la place de l’heure configurée. Le sélecteur d’entité reste visible si cette option est décochée, mais sa valeur est ignorée. Seul l’état `on` indique les heures creuses ; `off`, `unknown` et `unavailable` ne déclenchent pas le forçage et ne provoquent jamais de repli sur l’horaire.",
-                    "offpeak_entity_id": "Choisissez un binary_sensor, input_boolean ou switch. Cette entité est obligatoire lorsque l’option d’entité externe est cochée ; son état `on` indique les heures creuses."
+                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode entité globale est désactivé pour cet équipement.",
+                    "offpeak_use_entity": "Cochez cette option pour utiliser l’entité HC commune configurée dans les paramètres de Solar Optimizer. Décochez-la pour utiliser l’heure de début définie pour cet équipement. L’état `on` déclenche le forçage ; si l’entité est indisponible, le forçage HC est suspendu et une erreur est enregistrée."
                 }
             }
         },
@@ -183,7 +181,8 @@
                     "smooth_production": "Lisser la production solaire",
                     "battery_soc_entity_id": "Etat de charge de la batterie",
                     "battery_charge_power_entity_id": "Puissance de charge nette de la batterie",
-                    "raz_time": "Heure de remise à zéro"
+                    "raz_time": "Heure de remise à zéro",
+                    "offpeak_entity_id": "Entité globale indiquant les heures creuses"
                 },
                 "data_description": {
                     "refresh_period_sec": "Période de rafraichissement en secondes. Attention des calculs lourds sont effectués à chaque période. Ne pas rafraichir trop souvent",
@@ -196,7 +195,8 @@
                     "smooth_production": "Si coché, la production solaire sera lissée pour éviter les variations brutales",
                     "battery_soc_entity_id": "Etat de charge de la batterie en %. Si vous n'avez pas de batterie, laissez vide",
                     "battery_charge_power_entity_id": "L'entity_id qui mesure la charger nette de la batterie instantanée. Doit-être exprimé en watts, être positif si la batterie se décharge et négatif si la batterie charge. Laissez vide si vous n'avez pas de batterie solaire.",
-                    "raz_time": "Heure de remise à zéro des compteurs de temps passés. Devrait être avant la première exposition au soleil mais pas trop tôt pour laisser du temps à l'activation de nuit"
+                    "raz_time": "Heure de remise à zéro des compteurs de temps passés. Devrait être avant la première exposition au soleil mais pas trop tôt pour laisser du temps à l'activation de nuit",
+                    "offpeak_entity_id": "Entité binaire commune à tous les équipements utilisant le mode entité. Seul l’état `on` indique les heures creuses. Si elle est indisponible, le forçage HC est suspendu et signalé dans la carte."
                 }
             },
             "device": {
@@ -219,9 +219,8 @@
                     "max_on_time_per_day_min": "Temps max par jour",
                     "min_on_time_per_day_min": "Temps min par jour",
                     "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
-                    "offpeak_time": "Heure de d?but des heures creuses",
-                    "offpeak_use_entity": "Remplacer l’horaire HC par une entité externe",
-                    "offpeak_entity_id": "Entité indiquant les heures creuses"
+                    "offpeak_time": "Heure de début des heures creuses",
+                    "offpeak_use_entity": "Utiliser l’entité HC globale à la place de l’horaire"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
@@ -240,9 +239,8 @@
                     "max_on_time_per_day_min": "Le temps maximum par jour en état allumé en minutes. Si le temps minimum n'est pas atteint pendant la journée, il sera activé pendant l'heure creuse à concurrence du temps maximum",
                     "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
-                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode capteur externe est désactivé.",
-                    "offpeak_use_entity": "Cochez cette option pour utiliser une entité booléenne Home Assistant à la place de l’heure configurée. Le sélecteur d’entité reste visible si cette option est décochée, mais sa valeur est ignorée. Seul l’état `on` indique les heures creuses ; `off`, `unknown` et `unavailable` ne déclenchent pas le forçage et ne provoquent jamais de repli sur l’horaire.",
-                    "offpeak_entity_id": "Choisissez un binary_sensor, input_boolean ou switch. Cette entité est obligatoire lorsque l’option d’entité externe est cochée ; son état `on` indique les heures creuses."
+                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode entité globale est désactivé pour cet équipement.",
+                    "offpeak_use_entity": "Cochez cette option pour utiliser l’entité HC commune configurée dans les paramètres de Solar Optimizer. Décochez-la pour utiliser l’heure de début définie pour cet équipement. L’état `on` déclenche le forçage ; si l’entité est indisponible, le forçage HC est suspendu et une erreur est enregistrée."
                 }
             },
             "powered_device": {
@@ -272,9 +270,8 @@
                     "min_on_time_per_day_min": "Temps min par jour",
                     "max_on_time_offpeak_min": "Temps max pendant les heures creuses",
                     "offpeak_power": "Puissance pendant les heures creuses",
-                    "offpeak_time": "Heure de d?but des heures creuses",
-                    "offpeak_use_entity": "Remplacer l’horaire HC par une entité externe",
-                    "offpeak_entity_id": "Entité indiquant les heures creuses"
+                    "offpeak_time": "Heure de début des heures creuses",
+                    "offpeak_use_entity": "Utiliser l’entité HC globale à la place de l’horaire"
                 },
                 "data_description": {
                     "name": "Nom de l'équipement",
@@ -300,9 +297,8 @@
                     "min_on_time_per_day_min": "Le temps minimum par jour en état allumé en minutes. Si il n'est pas atteint, l'équipement sera activé pendant l'heure creuse",
                     "max_on_time_offpeak_min": "Temps maximal de fonctionnement forcé pendant les heures creuses en minutes. Vaut le maximum quotidien par défaut et doit être compris entre le minimum et le maximum quotidiens.",
                     "offpeak_power": "Puissance explicitement envoyée pendant le forçage en heures creuses. Vaut power_max par défaut et doit respecter la plage et le pas de puissance configurés.",
-                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode capteur externe est désactivé.",
-                    "offpeak_use_entity": "Cochez cette option pour utiliser une entité booléenne Home Assistant à la place de l’heure configurée. Le sélecteur d’entité reste visible si cette option est décochée, mais sa valeur est ignorée. Seul l’état `on` indique les heures creuses ; `off`, `unknown` et `unavailable` ne déclenchent pas le forçage et ne provoquent jamais de repli sur l’horaire.",
-                    "offpeak_entity_id": "Choisissez un binary_sensor, input_boolean ou switch. Cette entité est obligatoire lorsque l’option d’entité externe est cochée ; son état `on` indique les heures creuses."
+                    "offpeak_time": "Heure de début au format HH:MM. Utilisée si le mode entité globale est désactivé pour cet équipement.",
+                    "offpeak_use_entity": "Cochez cette option pour utiliser l’entité HC commune configurée dans les paramètres de Solar Optimizer. Décochez-la pour utiliser l’heure de début définie pour cet équipement. L’état `on` déclenche le forçage ; si l’entité est indisponible, le forçage HC est suspendu et une erreur est enregistrée."
                 }
             }
         },

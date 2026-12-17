@@ -5,6 +5,7 @@
 from unittest.mock import AsyncMock, patch, PropertyMock
 from datetime import datetime, timedelta, time
 from types import SimpleNamespace
+import logging
 
 
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
@@ -600,6 +601,8 @@ async def test_min_on_time_config_ko_3(
         ("off", False),
         ("unknown", False),
         ("unavailable", False),
+        ("error", False),
+        (None, False),
     ],
 )
 @pytest.mark.parametrize("tariff_domain", ["binary_sensor", "input_boolean", "switch"])
@@ -609,10 +612,14 @@ async def test_offpeak_entity_controls_forcing(
     tariff_domain,
     tariff_state,
     expected,
+    caplog,
 ):
-    """The enabled entity controls forcing even when the configured clock is in HC."""
+    """Devices use the shared entity, and unavailable state is reported as an error."""
     tariff_entity_id = f"{tariff_domain}.zlinky_offpeak"
-    hass.states.async_set(tariff_entity_id, tariff_state)
+    coordinator = SolarOptimizerCoordinator.get_coordinator()
+    coordinator._offpeak_entity_id = tariff_entity_id
+    if tariff_state is not None:
+        hass.states.async_set(tariff_entity_id, tariff_state)
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -631,7 +638,6 @@ async def test_offpeak_entity_controls_forcing(
             CONF_MAX_ON_TIME_PER_DAY_MIN: 60,
             CONF_MIN_ON_TIME_PER_DAY_MIN: 30,
             CONF_OFFPEAK_USE_ENTITY: True,
-            CONF_OFFPEAK_ENTITY_ID: tariff_entity_id,
             # A configured time is ignored while external-entity mode is enabled.
             CONF_OFFPEAK_TIME: "22:00",
         },
@@ -645,9 +651,16 @@ async def test_offpeak_entity_controls_forcing(
     assert device.offpeak_time is None
     assert device.offpeak_use_entity is True
     assert device.offpeak_entity_id == tariff_entity_id
-    coordinator = SolarOptimizerCoordinator.get_coordinator()
+    assert device.offpeak_entity_available is (tariff_state in {"on", "off"})
+    sensor = TodayOnTimeSensor(hass, coordinator, device)
+    sensor._attr_native_value = 0
+    sensor.update_custom_attributes()
+    assert sensor.extra_state_attributes["on_time_hms"] == "0:00"
+    assert sensor.extra_state_attributes["offpeak_entity_available"] is (tariff_state in {"on", "off"})
     assert coordinator._unsub_events is not None
     assert device.should_be_forced_offpeak is expected
+    if tariff_state not in {"on", "off"}:
+        assert any(record.levelno == logging.ERROR and "off-peak hours are unavailable" in record.message for record in caplog.records)
 
     with patch.object(coordinator, "async_refresh", new_callable=AsyncMock) as refresh:
         hass.states.async_set(tariff_entity_id, "off" if tariff_state == "on" else "on")
@@ -701,6 +714,7 @@ async def test_external_offpeak_only_forces_its_configured_device(
         )
 
     coordinator = SolarOptimizerCoordinator.get_coordinator()
+    coordinator._offpeak_entity_id = "input_boolean.external_offpeak"
     device_configs = [
         {
             CONF_NAME: "Schedule device",
@@ -731,7 +745,6 @@ async def test_external_offpeak_only_forces_its_configured_device(
             CONF_MAX_ON_TIME_PER_DAY_MIN: 60,
             CONF_MIN_ON_TIME_PER_DAY_MIN: 30,
             CONF_OFFPEAK_USE_ENTITY: True,
-            CONF_OFFPEAK_ENTITY_ID: "input_boolean.external_offpeak",
             # Its stored schedule must not be used while entity mode is enabled.
             CONF_OFFPEAK_TIME: "23:00",
         },
@@ -764,7 +777,13 @@ async def test_external_offpeak_only_forces_its_configured_device(
         assert schedule_device.should_be_forced_offpeak is False
         assert entity_device.should_be_forced_offpeak is False
 
-        async def refresh_and_assert(schedule_forced, entity_forced, schedule_state, entity_state):
+        async def refresh_and_assert(
+            schedule_forced,
+            entity_forced,
+            schedule_state,
+            entity_state,
+            entity_available,
+        ):
             await coordinator.async_refresh()
             await hass.async_block_till_done()
             assert schedule_device.should_be_forced_offpeak is schedule_forced
@@ -772,17 +791,27 @@ async def test_external_offpeak_only_forces_its_configured_device(
             assert hass.states.get("switch.solar_optimizer_schedule_device").state == schedule_state
             assert hass.states.get("switch.solar_optimizer_entity_device").state == entity_state
             assert hass.states.get("sensor.on_time_today_solar_optimizer_schedule_device").attributes["should_be_forced_offpeak"] is schedule_forced
-            assert hass.states.get("sensor.on_time_today_solar_optimizer_entity_device").attributes["should_be_forced_offpeak"] is entity_forced
+            entity_sensor_attrs = hass.states.get("sensor.on_time_today_solar_optimizer_entity_device").attributes
+            assert entity_sensor_attrs["should_be_forced_offpeak"] is entity_forced
+            assert entity_sensor_attrs["offpeak_entity_available"] is entity_available
 
-        await refresh_and_assert(False, False, "off", "off")
+        await refresh_and_assert(False, False, "off", "off", True)
 
         hass.states.async_set("input_boolean.external_offpeak", "on")
         await hass.async_block_till_done()
-        await refresh_and_assert(False, True, "off", "on")
+        await refresh_and_assert(False, True, "off", "on", True)
+
+        hass.states.async_set("input_boolean.external_offpeak", "unavailable")
+        await hass.async_block_till_done()
+        await refresh_and_assert(False, False, "off", "off", False)
+
+        hass.states.async_set("input_boolean.external_offpeak", "on")
+        await hass.async_block_till_done()
+        await refresh_and_assert(False, True, "off", "on", True)
 
         hass.states.async_set("input_boolean.external_offpeak", "off")
         await hass.async_block_till_done()
-        await refresh_and_assert(False, False, "off", "off")
+        await refresh_and_assert(False, False, "off", "off", True)
 
 
 async def test_nominal_use_min_on_time(

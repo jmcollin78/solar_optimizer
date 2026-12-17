@@ -27,7 +27,8 @@
           "smooth_production": "Ottimizza la produzione solare",
           "battery_soc_entity_id": "Stato di carica della batteria",
           "battery_charge_power_entity_id": "Potenza di carica della batteria",
-          "raz_time": "Orario di reset del contatore"
+          "raz_time": "Orario di reset del contatore",
+          "offpeak_entity_id": "Entità globale che indica la fascia fuori picco"
         },
         "data_description": {
           "refresh_period_sec": "Anche in assenza di nuovi dati, viene eseguito un aggiornamento in base al valore impostato. Attenzione: vengono eseguiti calcoli complessi, quindi tenere sotto controllo il carico della CPU. Non aggiornare troppo spesso",
@@ -40,7 +41,8 @@
           "smooth_production": "Se selezionato, la produzione solare verrà ottimizzata per evitare una brusca variazione",
           "battery_soc_entity_id": "L'entity_id dello stato di carica della batteria in %. Se non è presente una batteria, lasciare vuoto",
           "battery_charge_power_entity_id": "L'entity_id della potenza di carica della batteria in watt. Deve essere negativo se la batteria si sta caricando e positivo se la batteria si sta scaricando. Lasciare vuoto se non viene utilizzata alcuna batteria.",
-          "raz_time": "Orario di reset dei contatori del tempo di attività. Dovrebbe essere prima dell'alba, ma non troppo presto, in modo da lasciare tempo sufficiente per l'attivazione notturna"
+          "raz_time": "Orario di reset dei contatori del tempo di attività. Dovrebbe essere prima dell'alba, ma non troppo presto, in modo da lasciare tempo sufficiente per l'attivazione notturna",
+          "offpeak_entity_id": "Condivisa da tutti i dispositivi che usano la modalità entità. Solo `on` indica la fascia fuori picco. Se non è disponibile, il forzamento viene sospeso e segnalato nella scheda."
         }
       },
       "device": {
@@ -64,8 +66,7 @@
           "min_on_time_per_day_min": "Tempo MIN al giorno",
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
-          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
+          "offpeak_use_entity": "Usa l’entità globale fuori picco al posto dell’orario"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -85,8 +86,7 @@
           "min_on_time_per_day_min": "Il tempo minimo giornaliero in minuti. Può essere un numero o un modello. Se il tempo minimo non viene raggiunto durante le ore diurne, verrà attivato durante le ore non di punta fino al raggiungimento del tempo massimo",
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
-          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
+          "offpeak_use_entity": "Seleziona questa opzione per usare l’entità condivisa configurata nei parametri comuni di Solar Optimizer. Deselezionala per usare l’orario di inizio di questo dispositivo. Lo stato `on` attiva il forzamento; se l’entità non è disponibile, il forzamento viene sospeso e viene registrato un errore."
         }
       },
       "powered_device": {
@@ -117,8 +117,7 @@
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_power": "Potenza nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
-          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
+          "offpeak_use_entity": "Usa l’entità globale fuori picco al posto dell’orario"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -145,8 +144,7 @@
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_power": "Potenza inviata esplicitamente durante il forzamento nelle ore non di punta. Per impostazione predefinita è power_max e deve rispettare l'intervallo e il passo di potenza configurati.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
-          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
+          "offpeak_use_entity": "Seleziona questa opzione per usare l’entità condivisa configurata nei parametri comuni di Solar Optimizer. Deselezionala per usare l’orario di inizio di questo dispositivo. Lo stato `on` attiva il forzamento; se l’entità non è disponibile, il forzamento viene sospeso e viene registrato un errore."
         }
       }
     },
@@ -183,7 +181,8 @@
           "smooth_production": "Leviga la produzione solare",
           "battery_soc_entity_id": "Stato di carica della batteria",
           "battery_charge_power_entity_id": "Potenza di ricarica della batteria",
-          "raz_time": "Ripristina il contatore"
+          "raz_time": "Ripristina il contatore",
+          "offpeak_entity_id": "Entità globale che indica la fascia fuori picco"
         },
         "data_description": {
           "refresh_period_sec": "Periodo di aggiornamento in secondi, anche in assenza di nuovi dati. Attenzione: vengono effettuati calcoli complessi che influiscono sul carico della CPU, non aggiornare troppo spesso",
@@ -196,7 +195,8 @@
           "smooth_production": "Se controllato, la produzione solare verrà levigata per evitare una dura variazione",
           "battery_soc_entity_id": "Entity_id dello stato di carica della batteria in %. Se non si dispone di una batteria, lasciare il campo vuoto",
           "battery_charge_power_entity_id": "L'entity_id che misura la potenza istantanea da/verso la batteria. Deve essere espresso in watt e deve essere positivo se la batteria si scarica e negativo se si carica. Lasciare vuoto se non si dispone di una batteria solare.",
-          "raz_time": "Tempo per ripristinare i contatori del tempo attivo"
+          "raz_time": "Tempo per ripristinare i contatori del tempo attivo",
+          "offpeak_entity_id": "Condivisa da tutti i dispositivi che usano la modalità entità. Solo `on` indica la fascia fuori picco. Se non è disponibile, il forzamento viene sospeso e segnalato nella scheda."
         }
       },
       "device": {
@@ -220,8 +220,7 @@
           "min_on_time_per_day_min": "Min in tempo al giorno",
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
-          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
+          "offpeak_use_entity": "Usa l’entità globale fuori picco al posto dell’orario"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -241,8 +240,7 @@
           "min_on_time_per_day_min": "La durata minima giornaliera dell'accensione del dispositivo, in minuti. Può essere un numero o un modello. Se il tempo minimo non viene raggiunto durante le ore diurne, verrà attivato durante le ore non di punta",
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
-          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
+          "offpeak_use_entity": "Seleziona questa opzione per usare l’entità condivisa configurata nei parametri comuni di Solar Optimizer. Deselezionala per usare l’orario di inizio di questo dispositivo. Lo stato `on` attiva il forzamento; se l’entità non è disponibile, il forzamento viene sospeso e viene registrato un errore."
         }
       },
       "powered_device": {
@@ -273,8 +271,7 @@
           "max_on_time_offpeak_min": "Tempo massimo nelle ore non di punta",
           "offpeak_power": "Potenza nelle ore non di punta",
           "offpeak_time": "Ora di inizio della fascia fuori picco",
-          "offpeak_use_entity": "Usa un’entità esterna al posto dell’orario fuori picco",
-          "offpeak_entity_id": "Entità che indica la fascia fuori picco"
+          "offpeak_use_entity": "Usa l’entità globale fuori picco al posto dell’orario"
         },
         "data_description": {
           "name": "Il nome del dispositivo",
@@ -301,8 +298,7 @@
           "max_on_time_offpeak_min": "Tempo massimo di funzionamento forzato nelle ore non di punta, in minuti. Per impostazione predefinita corrisponde al massimo giornaliero e deve essere compreso tra il minimo e il massimo giornalieri.",
           "offpeak_power": "Potenza inviata esplicitamente durante il forzamento nelle ore non di punta. Per impostazione predefinita è power_max e deve rispettare l'intervallo e il passo di potenza configurati.",
           "offpeak_time": "Ora di inizio nel formato HH:MM. Utilizzata quando la modalità sensore esterno è disattivata.",
-          "offpeak_use_entity": "Seleziona questa opzione per usare un’entità binaria di Home Assistant invece dell’orario configurato. Il selettore dell’entità resta visibile anche quando l’opzione non è selezionata, ma il suo valore viene ignorato. Solo lo stato `on` indica la fascia fuori picco; `off`, `unknown` e `unavailable` non attivano il forzamento e non fanno ricadere sull’orario.",
-          "offpeak_entity_id": "Scegli un binary_sensor, input_boolean o switch. Questa entità è obbligatoria quando è selezionata l’opzione entità esterna; lo stato `on` indica la fascia fuori picco."
+          "offpeak_use_entity": "Seleziona questa opzione per usare l’entità condivisa configurata nei parametri comuni di Solar Optimizer. Deselezionala per usare l’orario di inizio di questo dispositivo. Lo stato `on` attiva il forzamento; se l’entità non è disponibile, il forzamento viene sospeso e viene registrato un errore."
         }
       }
     },
