@@ -120,7 +120,6 @@ async def init_solar_optimizer_central_config(hass):
             CONF_SMOOTH_PRODUCTION: True,
             CONF_BATTERY_SOC_ENTITY_ID: "sensor.fake_battery_soc",
             CONF_BATTERY_CHARGE_POWER_ENTITY_ID: "sensor.fake_battery_charge_power",
-            CONF_OFFPEAK_ENTITY_ID: "binary_sensor.shared_offpeak",
             CONF_RAZ_TIME: "05:00",
         },
     )

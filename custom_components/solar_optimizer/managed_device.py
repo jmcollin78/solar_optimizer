@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, time
 from homeassistant.core import HomeAssistant, Context
 from homeassistant.helpers.template import Template
 from homeassistant.components.select import SelectEntity
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.components.fan import DOMAIN as FAN_DOMAIN
@@ -22,8 +22,6 @@ from .const import (
     CONF_ACTION_MODES,
     CONF_MAX_ON_TIME_OFFPEAK_MIN,
     CONF_OFFPEAK_POWER,
-    CONF_OFFPEAK_USE_ENTITY,
-    CONF_OFFPEAK_TIME,
     CONF_ACTIVE_SWITCH_IS_OVERRIDE,
     ConfigurationError,
     EVENT_TYPE_SOLAR_OPTIMIZER_CHANGE_POWER,
@@ -222,13 +220,13 @@ class ManagedDevice:
 
         self._min_on_time_per_day_min = convert_to_template_or_value(hass, device_config.get("min_on_time_per_day_min") or 0)
 
-        self._offpeak_use_entity = device_config.get(CONF_OFFPEAK_USE_ENTITY) is True
-        self._last_offpeak_error: tuple[str | None, str] | None = None
-        offpeak_time = device_config.get(CONF_OFFPEAK_TIME)
+        offpeak_time = device_config.get("offpeak_time", None)
         self._offpeak_time = None
 
-        if offpeak_time and not self._offpeak_use_entity:
-            self._offpeak_time = datetime.strptime(offpeak_time, "%H:%M").time()
+        if offpeak_time:
+            self._offpeak_time = datetime.strptime(
+                device_config.get("offpeak_time"), "%H:%M"
+            ).time()
 
         if self.is_active:
             self._requested_power = self._current_power = self.power_max if not self._can_change_power else self._power_min
@@ -256,14 +254,9 @@ class ManagedDevice:
         self._last_context: Context | None = None
 
         # Some checks
-        # A minimum daily runtime requires a configured off-peak source.
-        if self.min_on_time_per_day_sec > 0 and not (
-            self._offpeak_time or self._offpeak_use_entity
-        ):
-            msg = (
-                f"configuration of device ${self.name} is incorrect. "
-                "min_on_time_per_day_sec requires an off-peak time or enabled entity"
-            )
+        # min_on_time_per_day_sec requires an offpeak_time
+        if self.min_on_time_per_day_sec > 0 and self._offpeak_time is None:
+            msg = f"configuration of device ${self.name} is incorrect. min_on_time_per_day_sec requires offpeak_time value"
             _LOGGER.error("%s - %s", self, msg)
             raise ConfigurationError(msg)
 
@@ -728,43 +721,29 @@ class ManagedDevice:
     @property
     def should_be_forced_offpeak(self) -> bool:
         """True is we are offpeak and the max_on_time is not exceeded"""
-        if not self._offpeak_use_entity and not self._offpeak_time:
-            return False
-
-        offpeak_entity_state = (
-            self._get_offpeak_entity_state() if self._offpeak_use_entity else None
-        )
-
         try:
-            if not self.check_usable(False):
+            if not self.check_usable(False) or self._offpeak_time is None:
                 return False
             max_offpeak_sec = self.max_on_time_offpeak_sec
         except (ConfigurationError, TypeError, ValueError) as err:
             _LOGGER.error("%s - invalid off-peak configuration: %s", self._name, err)
             return False
 
-        if self._offpeak_use_entity:
-            in_offpeak_period = offpeak_entity_state == STATE_ON
+        if self._offpeak_time >= self._coordinator.raz_time:
+            return (
+                (self.now.time() >= self._offpeak_time or self.now.time() < self._coordinator.raz_time)
+                and self._on_time_sec < self.max_on_time_per_day_sec
+                and self._on_time_sec < max_offpeak_sec
+                and self._on_time_sec < self.min_on_time_per_day_sec
+            )
         else:
-            if self._offpeak_time is None:
-                return False
-            if self._offpeak_time >= self._coordinator.raz_time:
-                in_offpeak_period = (
-                    self.now.time() >= self._offpeak_time
-                    or self.now.time() < self._coordinator.raz_time
-                )
-            else:
-                in_offpeak_period = (
-                    self.now.time() >= self._offpeak_time
-                    and self.now.time() < self._coordinator.raz_time
-                )
-
-        return (
-            in_offpeak_period
-            and self._on_time_sec < self.max_on_time_per_day_sec
-            and self._on_time_sec < max_offpeak_sec
-            and self._on_time_sec < self.min_on_time_per_day_sec
-        )
+            return (
+                self.now.time() >= self._offpeak_time
+                and self.now.time() < self._coordinator.raz_time
+                and self._on_time_sec < self.max_on_time_per_day_sec
+                and self._on_time_sec < max_offpeak_sec
+                and self._on_time_sec < self.min_on_time_per_day_sec
+            )
 
     @property
     def is_waiting(self):
@@ -943,50 +922,6 @@ class ManagedDevice:
     def offpeak_time(self) -> int:
         """The offpeak_time configured"""
         return self._offpeak_time
-
-    @property
-    def offpeak_entity_id(self) -> str | None:
-        """The shared entity whose state indicates off-peak hours, if configured."""
-        return self._coordinator.offpeak_entity_id if self._offpeak_use_entity else None
-
-    @property
-    def offpeak_entity_available(self) -> bool | None:
-        """Whether the shared off-peak entity currently has a usable state."""
-        if not self._offpeak_use_entity:
-            return None
-        return self._get_offpeak_entity_state() is not None
-
-    def _get_offpeak_entity_state(self) -> str | None:
-        """Return the shared entity state, logging once while it is unavailable."""
-        entity_id = self.offpeak_entity_id
-        state = self._hass.states.get(entity_id) if entity_id else None
-        state_value = state.state if state is not None else None
-        if state_value not in {STATE_ON, STATE_OFF}:
-            error_kind = "not configured" if not entity_id else "unavailable"
-            error_key = (entity_id, state_value or error_kind)
-            if self._last_offpeak_error != error_key:
-                _LOGGER.error(
-                    "%s - off-peak hours are unavailable: entity %s has state %s",
-                    self.name,
-                    entity_id or "(not configured)",
-                    state_value or "(missing)",
-                )
-            self._last_offpeak_error = error_key
-            return None
-
-        if self._last_offpeak_error is not None:
-            _LOGGER.info(
-                "%s - off-peak entity %s is available again",
-                self.name,
-                entity_id,
-            )
-            self._last_offpeak_error = None
-        return state_value
-
-    @property
-    def offpeak_use_entity(self) -> bool:
-        """Whether a boolean entity, rather than a configured time, defines off-peak hours."""
-        return self._offpeak_use_entity
 
     @property
     def battery_soc(self) -> int:

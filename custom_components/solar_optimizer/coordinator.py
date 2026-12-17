@@ -31,7 +31,6 @@ from .const import (
     SOLAR_OPTIMIZER_DOMAIN,
     DEFAULT_RAZ_TIME,
     ConfigurationError,
-    CONF_OFFPEAK_ENTITY_ID,
 )
 from .managed_device import ManagedDevice
 from .simulated_annealing_algo import SimulatedAnnealingAlgorithm
@@ -78,7 +77,6 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
         self._last_production: float = 0.0
         self._battery_soc_entity_id: str = None
         self._battery_charge_power_entity_id: str = None
-        self._offpeak_entity_id: str | None = None
         self._raz_time: time = None
 
         self._central_config_done = False
@@ -108,15 +106,23 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
             config.data.get("refresh_period_sec") or DEFAULT_REFRESH_PERIOD_SEC
         )
         self.update_interval = timedelta(seconds=refresh_period_sec)
+        self._schedule_refresh()
 
         self._power_consumption_entity_id = config.data.get(
             "power_consumption_entity_id"
         )
         self._power_production_entity_id = config.data.get("power_production_entity_id")
         self._subscribe_to_events = config.data.get("subscribe_to_events")
-        self._offpeak_entity_id = config.data.get(CONF_OFFPEAK_ENTITY_ID)
 
-        self._refresh_state_listener()
+        if self._unsub_events is not None:
+            self._unsub_events()
+            self._unsub_events = None
+
+        if self._subscribe_to_events:
+            self._unsub_events = async_track_state_change_event(
+                self.hass,
+                [self._power_consumption_entity_id, self._power_production_entity_id],
+                self._async_on_change)
 
         self._sell_cost_entity_id = config.data.get("sell_cost_entity_id")
         self._buy_cost_entity_id = config.data.get("buy_cost_entity_id")
@@ -154,32 +160,6 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
                 unsub()
                 setattr(self, attr, None)
 
-    def _refresh_state_listener(self) -> None:
-        """Listen to configured input sensors and off-peak state entities."""
-        if self._unsub_events is not None:
-            self._unsub_events()
-            self._unsub_events = None
-
-        entity_ids = {
-            device.offpeak_entity_id
-            for device in self._devices
-            if device.offpeak_entity_id
-        }
-        if self._subscribe_to_events:
-            entity_ids.update(
-                entity_id
-                for entity_id in (
-                    self._power_consumption_entity_id,
-                    self._power_production_entity_id,
-                )
-                if entity_id
-            )
-
-        if entity_ids:
-            self._unsub_events = async_track_state_change_event(
-                self.hass, list(entity_ids), self._async_on_change
-            )
-
     async def _async_on_raz_time(self, _now=None) -> None:
         """Called each day at raz_time: clears any pending manual override so Solar
         Optimizer resumes managing the device, same as the daily on_time reset."""
@@ -194,6 +174,7 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
 
     async def _async_on_change(self, event: Event[EventStateChangedData]) -> None:
         await self.async_refresh()
+        self._schedule_refresh()
 
     async def _async_update_data(self):
         _LOGGER.info("Refreshing Solar Optimizer calculation")
@@ -451,11 +432,6 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
         return self._central_config_done
 
     @property
-    def offpeak_entity_id(self) -> str | None:
-        """Return the globally configured entity used to indicate off-peak hours."""
-        return self._offpeak_entity_id
-
-    @property
     def devices(self) -> list[ManagedDevice]:
         """Get all the managed device"""
         return self._devices
@@ -496,15 +472,12 @@ class SolarOptimizerCoordinator(DataUpdateCoordinator):
         for i, dev in enumerate(self._devices):
             if dev.unique_id == device.unique_id:
                 self._devices[i] = device
-                self._refresh_state_listener()
                 return
         self._devices.append(device)
-        self._refresh_state_listener()
 
     def remove_device(self, unique_id: str):
         """Remove a device from the list of managed device"""
         for i, dev in enumerate(self._devices):
             if dev.unique_id == unique_id:
                 self._devices.pop(i)
-                self._refresh_state_listener()
                 return

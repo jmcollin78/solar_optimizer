@@ -27,8 +27,7 @@
                     "smooth_production": "Suavizar la producción solar",
                     "battery_soc_entity_id": "Estado de carga de la batería",
                     "battery_charge_power_entity_id": "Potencia de carga de la batería",
-                    "raz_time": "Hora de reinicio de contadores",
-                    "offpeak_entity_id": "Entidad global que indica las horas valle"
+                    "raz_time": "Hora de reinicio de contadores"
                 },
                 "data_description": {
                     "refresh_period_sec": "Aunque no haya datos nuevos, recalcular al menos con este período en segundos. Atención: en cada período se hacen cálculos pesados, vigile la carga de CPU y no actualice con demasiada frecuencia",
@@ -41,8 +40,7 @@
                     "smooth_production": "Si está marcado, la producción solar se suaviza para evitar variaciones bruscas",
                     "battery_soc_entity_id": "El entity_id del estado de carga de la batería en %. Déjelo vacío si no tiene batería",
                     "battery_charge_power_entity_id": "El entity_id de la potencia neta de carga de la batería en W. Debe ser negativa cuando la batería carga y positiva cuando descarga. Déjelo vacío si no usa batería solar.",
-                    "raz_time": "Hora de reinicio de los contadores de tiempo encendido. Debe ser antes de la primera exposición al sol, pero no demasiado temprano para dejar tiempo a la activación nocturna",
-                    "offpeak_entity_id": "Compartida por todos los dispositivos que usan el modo entidad. Solo `on` indica horas valle. Si no está disponible, se suspende el forzado y se muestra en la tarjeta."
+                    "raz_time": "Hora de reinicio de los contadores de tiempo encendido. Debe ser antes de la primera exposición al sol, pero no demasiado temprano para dejar tiempo a la activación nocturna"
                 }
             },
             "device": {
@@ -65,8 +63,7 @@
                     "max_on_time_per_day_min": "Tiempo máximo encendido por día",
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida",
-                    "offpeak_use_entity": "Usar la entidad global de horas valle en lugar del horario"
+                    "offpeak_time": "Hora de inicio de tarifa reducida"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -85,8 +82,7 @@
                     "max_on_time_per_day_min": "El tiempo máximo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza el mínimo durante el día, se activa en tarifa reducida hasta llegar al máximo",
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
-                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
-                    "offpeak_use_entity": "Marca esta opción para usar la entidad compartida configurada en los parámetros comunes de Solar Optimizer. Desmárcala para usar la hora de inicio de este dispositivo. El estado `on` activa el forzado; si la entidad no está disponible, se suspende el forzado y se registra un error."
+                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
                 }
             },
             "powered_device": {
@@ -116,8 +112,7 @@
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
                     "offpeak_power": "Potencia en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida",
-                    "offpeak_use_entity": "Usar la entidad global de horas valle en lugar del horario"
+                    "offpeak_time": "Hora de inicio de tarifa reducida"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -143,8 +138,7 @@
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
                     "offpeak_power": "La potencia que se envía al forzar el encendido en tarifa reducida. Por defecto es la potencia máxima y debe respetar el rango y el paso de potencia configurados.",
-                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
-                    "offpeak_use_entity": "Marca esta opción para usar la entidad compartida configurada en los parámetros comunes de Solar Optimizer. Desmárcala para usar la hora de inicio de este dispositivo. El estado `on` activa el forzado; si la entidad no está disponible, se suspende el forzado y se registra un error."
+                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
                 }
             }
         },
@@ -181,8 +175,7 @@
                     "smooth_production": "Suavizar la producción solar",
                     "battery_soc_entity_id": "Estado de carga de la batería",
                     "battery_charge_power_entity_id": "Potencia de carga de la batería",
-                    "raz_time": "Hora de reinicio de contadores",
-                    "offpeak_entity_id": "Entidad global que indica las horas valle"
+                    "raz_time": "Hora de reinicio de contadores"
                 },
                 "data_description": {
                     "refresh_period_sec": "Aunque no haya datos nuevos, recalcular al menos con este período en segundos. Atención: en cada período se hacen cálculos pesados, vigile la carga de CPU y no actualice con demasiada frecuencia",
@@ -195,8 +188,7 @@
                     "smooth_production": "Si está marcado, la producción solar se suaviza para evitar variaciones bruscas",
                     "battery_soc_entity_id": "El entity_id del estado de carga de la batería en %. Déjelo vacío si no tiene batería",
                     "battery_charge_power_entity_id": "El entity_id de la potencia neta de carga de la batería en W. Debe ser negativa cuando la batería carga y positiva cuando descarga. Déjelo vacío si no usa batería solar.",
-                    "raz_time": "Hora de reinicio de los contadores de tiempo encendido. Debe ser antes de la primera exposición al sol, pero no demasiado temprano para dejar tiempo a la activación nocturna",
-                    "offpeak_entity_id": "Compartida por todos los dispositivos que usan el modo entidad. Solo `on` indica horas valle. Si no está disponible, se suspende el forzado y se muestra en la tarjeta."
+                    "raz_time": "Hora de reinicio de los contadores de tiempo encendido. Debe ser antes de la primera exposición al sol, pero no demasiado temprano para dejar tiempo a la activación nocturna"
                 }
             },
             "device": {
@@ -219,8 +211,7 @@
                     "max_on_time_per_day_min": "Tiempo máximo encendido por día",
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida",
-                    "offpeak_use_entity": "Usar la entidad global de horas valle en lugar del horario"
+                    "offpeak_time": "Hora de inicio de tarifa reducida"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -239,8 +230,7 @@
                     "max_on_time_per_day_min": "El tiempo máximo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza el mínimo durante el día, se activa en tarifa reducida hasta llegar al máximo",
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
-                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
-                    "offpeak_use_entity": "Marca esta opción para usar la entidad compartida configurada en los parámetros comunes de Solar Optimizer. Desmárcala para usar la hora de inicio de este dispositivo. El estado `on` activa el forzado; si la entidad no está disponible, se suspende el forzado y se registra un error."
+                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
                 }
             },
             "powered_device": {
@@ -270,8 +260,7 @@
                     "min_on_time_per_day_min": "Tiempo mínimo encendido por día",
                     "max_on_time_offpeak_min": "Tiempo máximo encendido en tarifa reducida",
                     "offpeak_power": "Potencia en tarifa reducida",
-                    "offpeak_time": "Hora de inicio de tarifa reducida",
-                    "offpeak_use_entity": "Usar la entidad global de horas valle en lugar del horario"
+                    "offpeak_time": "Hora de inicio de tarifa reducida"
                 },
                 "data_description": {
                     "name": "El nombre del dispositivo",
@@ -297,8 +286,7 @@
                     "min_on_time_per_day_min": "El tiempo mínimo encendido por día, en minutos. Puede ser un número o una plantilla. Si no se alcanza durante el día, se activa en tarifa reducida",
                     "max_on_time_offpeak_min": "El tiempo máximo forzado en tarifa reducida, en minutos. Por defecto es el máximo por día y debe estar entre el mínimo y el máximo por día.",
                     "offpeak_power": "La potencia que se envía al forzar el encendido en tarifa reducida. Por defecto es la potencia máxima y debe respetar el rango y el paso de potencia configurados.",
-                    "offpeak_time": "Hora de inicio en formato HH:MM. Se usa cuando el modo de sensor externo está desactivado.",
-                    "offpeak_use_entity": "Marca esta opción para usar la entidad compartida configurada en los parámetros comunes de Solar Optimizer. Desmárcala para usar la hora de inicio de este dispositivo. El estado `on` activa el forzado; si la entidad no está disponible, se suspende el forzado y se registra un error."
+                    "offpeak_time": "La hora de inicio de tarifa reducida, con formato HH:MM"
                 }
             }
         },

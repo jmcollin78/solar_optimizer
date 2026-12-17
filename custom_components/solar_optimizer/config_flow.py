@@ -128,7 +128,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
                     )
                     raise UnknownEntity(conf)
 
-        for conf in [CONF_RAZ_TIME]:
+        for conf in [CONF_RAZ_TIME, CONF_OFFPEAK_TIME]:
             try:
                 d = data.get(conf, None)
                 if d is not None:
@@ -137,31 +137,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
                 raise InvalidTime(conf)
 
         if step_id not in {"device", "powered_device"}:
-            if step_id == "device_central":
-                offpeak_entity_id = data.get(CONF_OFFPEAK_ENTITY_ID)
-                if offpeak_entity_id and (
-                    not isinstance(offpeak_entity_id, str)
-                    or offpeak_entity_id.split(".", 1)[0]
-                    not in {
-                        "binary_sensor",
-                        "input_boolean",
-                        "switch",
-                    }
-                ):
-                    raise ConfigurationError(CONF_OFFPEAK_ENTITY_ID)
             return
-
-        use_offpeak_entity = data.get(CONF_OFFPEAK_USE_ENTITY) is True
-        if use_offpeak_entity:
-            if not self._coordinator or not self._coordinator.offpeak_entity_id:
-                raise ConfigurationError(CONF_OFFPEAK_USE_ENTITY)
-        else:
-            try:
-                offpeak_time = data.get(CONF_OFFPEAK_TIME)
-                if offpeak_time is not None:
-                    validate_time_format(offpeak_time)
-            except vol.Invalid:
-                raise InvalidTime(CONF_OFFPEAK_TIME)
 
         if step_id == "device" and data.get(CONF_OFFPEAK_POWER) not in (None, ""):
             raise ConfigurationError(CONF_OFFPEAK_POWER)
@@ -291,10 +267,7 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         _LOGGER.debug("Into ConfigFlow.async_step_device user_input=%s", user_input)
 
         return await self.generic_step(
-            "device",
-            managed_device_schema,
-            user_input,
-            self._async_finalize_device_config,
+            "device", managed_device_schema, user_input, self.async_step_finalize
         )
 
     async def async_step_powered_device(
@@ -309,13 +282,8 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
             "powered_device",
             power_managed_device_schema,
             user_input,
-            self._async_finalize_device_config,
+            self.async_step_finalize,
         )
-
-    async def _async_finalize_device_config(self) -> FlowResult:
-        """Save device configuration without a per-device off-peak entity."""
-        self._infos.pop(CONF_OFFPEAK_ENTITY_ID, None)
-        return await self.async_step_finalize()
 
     def is_matching(self, entry: ConfigEntry) -> bool:
         """Check if the entry matches the current flow."""
