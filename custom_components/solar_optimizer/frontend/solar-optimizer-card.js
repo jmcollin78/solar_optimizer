@@ -46,6 +46,10 @@ const TRANSLATIONS = {
     editorAutoConfig: 'Cette carte est configurée de façon automatique.',
     editorDesc: 'Elle scanne et agrège automatiquement les mesures de l\'algorithme ainsi que tous vos commutateurs et entités de priorité commençant par <code>solar_optimizer</code>.',
     editorNote: '<strong>Note :</strong> Aucun paramètre optionnel ou configuration YAML supplémentaire n\'est nécessaire pour le fonctionnement de cette carte !',
+    editorDeviceOrder: 'Ordre des appareils',
+    editorDeviceOrderDesc: 'Glissez-déposez les appareils pour modifier leur ordre, ou utilisez les boutons haut/bas. Les nouveaux appareils apparaîtront à la fin.',
+    editorMoveUp: 'Monter l\'appareil',
+    editorMoveDown: 'Descendre l\'appareil',
     editorSecondaryInfoDesc: 'Affichez des informations personnalisées par appareil (supporte <code>states()</code> et <code>state_attr()</code>) :',
     respectManualChanges: 'Respecter les changements manuels',
     editorShowRespect: 'Afficher « Respecter les changements manuels » dans chaque équipement',
@@ -98,6 +102,10 @@ const TRANSLATIONS = {
     editorAutoConfig: 'This card is automatically configured.',
     editorDesc: 'It automatically scans and aggregates algorithm measurements and all your switches and priority entities starting with <code>solar_optimizer</code>.',
     editorNote: '<strong>Note:</strong> No optional parameters or additional YAML configuration are needed for this card to work!',
+    editorDeviceOrder: 'Device order',
+    editorDeviceOrderDesc: 'Drag and drop devices to change their order, or use the up/down buttons. New devices will appear at the end.',
+    editorMoveUp: 'Move device up',
+    editorMoveDown: 'Move device down',
     editorSecondaryInfoDesc: 'Display custom info per device (supports <code>states()</code> and <code>state_attr()</code>):',
     respectManualChanges: 'Respect manual changes',
     editorShowRespect: 'Show "Respect manual changes" in each device',
@@ -150,6 +158,10 @@ const TRANSLATIONS = {
     editorAutoConfig: 'Esta tarjeta se configura automáticamente.',
     editorDesc: 'Detecta y agrupa automáticamente las medidas del algoritmo y todos los switches y entidades de prioridad que empiezan con <code>solar_optimizer</code>.',
     editorNote: '<strong>Nota:</strong> ¡No hace falta ningún parámetro opcional ni configuración YAML adicional para que esta tarjeta funcione!',
+    editorDeviceOrder: 'Orden de los dispositivos',
+    editorDeviceOrderDesc: 'Arrastra y suelta los dispositivos para cambiar el orden, o usa los botones arriba/abajo. Los nuevos dispositivos aparecerán al final.',
+    editorMoveUp: 'Subir dispositivo',
+    editorMoveDown: 'Bajar dispositivo',
     editorSecondaryInfoDesc: 'Mostrar información personalizada por dispositivo (admite <code>states()</code> y <code>state_attr()</code>):',
     respectManualChanges: 'Respetar cambios manuales',
     editorShowRespect: 'Mostrar "Respetar cambios manuales" en cada dispositivo',
@@ -672,6 +684,19 @@ class SolarOptimizerCard extends HTMLElement {
     const devicesSwitches = Object.keys(this._hass.states).filter(key =>
       key.startsWith("switch.solar_optimizer_") && !key.startsWith("switch.solar_optimizer_enable_")
     );
+    const configuredDeviceOrder = Array.isArray(this._config?.device_order) ? this._config.device_order : [];
+    const deviceOrderIndex = new Map();
+    configuredDeviceOrder.forEach((deviceId, index) => {
+      if (!deviceOrderIndex.has(deviceId)) deviceOrderIndex.set(deviceId, index);
+    });
+    devicesSwitches.sort((a, b) => {
+      const aOrder = deviceOrderIndex.get(a.replace("switch.solar_optimizer_", ""));
+      const bOrder = deviceOrderIndex.get(b.replace("switch.solar_optimizer_", ""));
+      if (aOrder === undefined && bOrder === undefined) return 0;
+      if (aOrder === undefined) return 1;
+      if (bOrder === undefined) return -1;
+      return aOrder - bOrder;
+    });
 
     // État global : tous pliés ?
     const allCollapsed = devicesSwitches.length > 0 && devicesSwitches.every(k => {
@@ -1420,6 +1445,7 @@ class SolarOptimizerCard extends HTMLElement {
 class SolarOptimizerCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = config;
+    this._render();
   }
 
   set hass(hass) {
@@ -1431,10 +1457,70 @@ class SolarOptimizerCardEditor extends HTMLElement {
     this._render();
   }
 
+  _getDevices() {
+    const states = this._hass?.states || {};
+    return Object.keys(states)
+      .filter(key => key.startsWith("switch.solar_optimizer_") && !key.startsWith("switch.solar_optimizer_enable_"))
+      .map(entityId => {
+        const deviceId = entityId.replace("switch.solar_optimizer_", "");
+        return {
+          id: deviceId,
+          name: states[entityId].attributes.device_name || deviceId,
+        };
+      });
+  }
+
+  _getOrderedDevices(devices = this._getDevices()) {
+    const configuredOrder = Array.isArray(this._config?.device_order) ? this._config.device_order : [];
+    const orderIndex = new Map();
+    configuredOrder.forEach((deviceId, index) => {
+      if (!orderIndex.has(deviceId)) orderIndex.set(deviceId, index);
+    });
+    return [...devices].sort((a, b) => {
+      const aOrder = orderIndex.get(a.id);
+      const bOrder = orderIndex.get(b.id);
+      if (aOrder === undefined && bOrder === undefined) return 0;
+      if (aOrder === undefined) return 1;
+      if (bOrder === undefined) return -1;
+      return aOrder - bOrder;
+    });
+  }
+
+  _moveDevice(deviceId, offset) {
+    const deviceIds = this._getOrderedDevices().map(device => device.id);
+    const currentIndex = deviceIds.indexOf(deviceId);
+    const nextIndex = currentIndex + offset;
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= deviceIds.length) return;
+    deviceIds.splice(nextIndex, 0, deviceIds.splice(currentIndex, 1)[0]);
+    this._saveDeviceOrder(deviceIds);
+  }
+
+  _saveDeviceOrder(deviceIds) {
+    const availableIds = new Set(this._getDevices().map(device => device.id));
+    const previousOrder = Array.isArray(this._config?.device_order) ? this._config.device_order : [];
+    const missingIds = [...new Set(previousOrder.filter(deviceId => !availableIds.has(deviceId)))];
+    this._config = { ...this._config, device_order: [...deviceIds, ...missingIds] };
+    this._renderedSignature = null;
+    this._render();
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
+  }
+
   _render() {
+    if (!this._hass) return;
     const lang = this._hass?.locale?.language || navigator.language || 'en';
     const t = translator(lang);
     const historyHours = (this._config && this._config.history_hours) ? this._config.history_hours : 24;
+    const showRespectEnabled = this._config?.show_respect_manual_changes;
+    const devices = this._getOrderedDevices();
+    const signature = JSON.stringify({
+      lang,
+      historyHours,
+      showRespect: showRespectEnabled,
+      deviceOrder: this._config?.device_order || [],
+      devices: devices.map(device => [device.id, device.name]),
+    });
+    if (signature === this._renderedSignature) return;
+    this._renderedSignature = signature;
 
     this.innerHTML = `
       <div style="padding: 16px; font-family: var(--paper-font-body1_-_font-family); color: var(--primary-text-color);">
@@ -1452,8 +1538,13 @@ class SolarOptimizerCardEditor extends HTMLElement {
             style="width: 72px; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--divider-color, #ccc); background: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 0.9em;">
         </div>
         <div style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
-          <input type="checkbox" id="so-show-respect-input" ${this._config?.show_respect_manual_changes ? 'checked' : ''}>
+          <input type="checkbox" id="so-show-respect-input" ${showRespectEnabled ? 'checked' : ''}>
           <label for="so-show-respect-input" style="font-size: 0.9em; color: var(--primary-text-color);">${t('editorShowRespect')}</label>
+        </div>
+        <div style="margin-top: 16px;">
+          <p style="font-size: 0.9em; color: var(--primary-text-color); margin-bottom: 4px;">${t('editorDeviceOrder')}</p>
+          <p style="font-size: 0.85em; color: var(--secondary-text-color); margin: 0 0 8px;">${t('editorDeviceOrderDesc')}</p>
+          <ol id="so-device-order-list" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px;"></ol>
         </div>
         <div style="margin-top: 16px;">
           <p style="font-size: 0.9em; color: var(--primary-text-color); margin-bottom: 4px;">${t('editorSecondaryInfoDesc')}</p>
@@ -1463,6 +1554,77 @@ class SolarOptimizerCardEditor extends HTMLElement {
         </div>
       </div>
     `;
+
+    const deviceList = this.querySelector("#so-device-order-list");
+    if (devices.length === 0) {
+      const empty = document.createElement("li");
+      empty.textContent = t('noDevices');
+      empty.style.color = "var(--secondary-text-color)";
+      deviceList.appendChild(empty);
+    }
+    devices.forEach((device, index) => {
+      const item = document.createElement("li");
+      item.draggable = true;
+      item.dataset.deviceId = device.id;
+      item.style.cssText = "display:flex; align-items:center; gap:8px; padding:8px; border:1px solid var(--divider-color, #ccc); border-radius:6px; background:var(--card-background-color, #fff); cursor:grab;";
+
+      const handle = document.createElement("span");
+      handle.textContent = "⠿";
+      handle.setAttribute("aria-hidden", "true");
+      handle.style.color = "var(--secondary-text-color)";
+
+      const name = document.createElement("span");
+      name.textContent = device.name;
+      name.style.flex = "1";
+
+      const moveUp = document.createElement("button");
+      moveUp.type = "button";
+      moveUp.textContent = "↑";
+      moveUp.title = t('editorMoveUp');
+      moveUp.setAttribute("aria-label", t('editorMoveUp'));
+      moveUp.disabled = index === 0;
+      moveUp.addEventListener("click", () => this._moveDevice(device.id, -1));
+
+      const moveDown = document.createElement("button");
+      moveDown.type = "button";
+      moveDown.textContent = "↓";
+      moveDown.title = t('editorMoveDown');
+      moveDown.setAttribute("aria-label", t('editorMoveDown'));
+      moveDown.disabled = index === devices.length - 1;
+      moveDown.addEventListener("click", () => this._moveDevice(device.id, 1));
+
+      item.addEventListener("dragstart", event => {
+        this._draggedDeviceId = device.id;
+        event.dataTransfer?.setData("text/plain", device.id);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      });
+      item.addEventListener("dragover", event => {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      });
+      item.addEventListener("drop", event => {
+        event.preventDefault();
+        const draggedId = this._draggedDeviceId || event.dataTransfer?.getData("text/plain");
+        this._draggedDeviceId = null;
+        if (!draggedId || draggedId === device.id) return;
+        const deviceIds = this._getOrderedDevices().map(current => current.id);
+        const draggedIndex = deviceIds.indexOf(draggedId);
+        const targetIndex = deviceIds.indexOf(device.id);
+        if (draggedIndex < 0 || targetIndex < 0) return;
+        const bounds = item.getBoundingClientRect();
+        const dropAfter = event.clientY > bounds.top + bounds.height / 2;
+        let insertionIndex = targetIndex + (dropAfter ? 1 : 0);
+        if (draggedIndex < insertionIndex) insertionIndex--;
+        deviceIds.splice(insertionIndex, 0, deviceIds.splice(draggedIndex, 1)[0]);
+        this._saveDeviceOrder(deviceIds);
+      });
+      item.addEventListener("dragend", () => {
+        this._draggedDeviceId = null;
+      });
+
+      item.append(handle, name, moveUp, moveDown);
+      deviceList.appendChild(item);
+    });
 
     const input = this.querySelector("#so-history-hours-input");
     if (input) {
