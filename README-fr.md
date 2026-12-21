@@ -778,7 +778,7 @@ Le statut `MANUEL` est le signal clé : l'équipement consomme mais Solar Optimi
 
 ## Informations secondaires
 
-L'option `secondary_info` permet d'afficher des informations personnalisées par équipement (état d'un programme de lave-linge, statut d'un chargeur VE…). La valeur supporte des templates simples avec `states()` et `state_attr()`.
+L'option `secondary_info` permet d'afficher des informations personnalisées par équipement (état d'un programme de lave-linge, statut d'un chargeur VE…). La valeur supporte des templates simples avec `states()` et `state_attr()`. Cette option se configure actuellement dans le YAML de la carte ; l'exemple grisé de l'éditeur visuel est en lecture seule.
 
 ```yaml
 type: custom:solar-optimizer-card
@@ -834,6 +834,8 @@ type: custom:solar-optimizer-card
 Tous les blocs sont **fermés par défaut** au premier chargement. L'état ouvert/fermé de chaque bloc est automatiquement sauvegardé dans le `localStorage` du navigateur et restauré à la prochaine visite.
 
 La carte est également directement sélectionnable sous le nom **Solar Optimizer Card** dans l'éditeur visuel de cartes de Home Assistant.
+
+Pour réorganiser les lignes des équipements, modifiez la carte et déplacez les équipements dans la liste **Ordre des appareils**, ou utilisez les boutons haut/bas, puis enregistrez le tableau de bord. L'ordre est enregistré dans la configuration Lovelace de cette carte ; plusieurs cartes peuvent donc avoir des ordres différents. Les nouveaux équipements apparaissent à la fin tant qu'ils n'ont pas été réorganisés.
 
 Le switch [Respecter les changements manuels](#respecter-les-changements-manuels) de chaque équipement est **masqué par défaut** dans la carte. Pour l'afficher dans le bloc déplié de chaque équipement :
 1. Modifiez le tableau de bord (**⋮ > Modifier le tableau de bord**), puis la carte Solar Optimizer.

@@ -815,7 +815,7 @@ The `MANUAL` status is the key signal: it means the device is consuming power bu
 
 ## Secondary Info
 
-You can display custom per-device information (e.g. washing machine program, EV charger status) using the `secondary_info` option. The value supports simple templates with `states()` and `state_attr()`.
+You can display custom per-device information (e.g. washing machine program, EV charger status) using the `secondary_info` option. The value supports simple templates with `states()` and `state_attr()`. This option must currently be configured in the card's YAML; the grey example in the visual editor is read-only.
 
 ```yaml
 type: custom:solar-optimizer-card
@@ -871,6 +871,8 @@ type: custom:solar-optimizer-card
 All blocks are **collapsed by default** on first load. The open/close state of each block is automatically saved in the browser's `localStorage` and restored on the next visit.
 
 The card is also fully registered in Home Assistant's card editor list under the name **Solar Optimizer Card**.
+
+To change the order of device rows, edit the card and drag devices in the **Device order** list, or use its up/down buttons, then save the dashboard. The order is stored in that card's Lovelace configuration, so separate card instances can have different orders. Devices added later are placed at the end until reordered.
 
 The [Respect manual changes](#respect-manual-changes) switch of each device is **hidden by default** in the card. To show it in the expanded block of each device:
 1. Edit the dashboard (**⋮ > Edit dashboard**), then edit the Solar Optimizer card.

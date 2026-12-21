@@ -45,12 +45,13 @@ const TRANSLATIONS = {
     editorHistoryHours: 'Durée de l\'historique (heures)',
     editorAutoConfig: 'Cette carte est configurée de façon automatique.',
     editorDesc: 'Elle scanne et agrège automatiquement les mesures de l\'algorithme ainsi que tous vos commutateurs et entités de priorité commençant par <code>solar_optimizer</code>.',
-    editorNote: '<strong>Note :</strong> Aucun paramètre optionnel ou configuration YAML supplémentaire n\'est nécessaire pour le fonctionnement de cette carte !',
+    editorNote: 'La carte détecte automatiquement les appareils. L\'ordre ci-dessous est conservé pour cette carte. Pour configurer <code>secondary_info</code>, utilisez le YAML.',
     editorDeviceOrder: 'Ordre des appareils',
-    editorDeviceOrderDesc: 'Glissez-déposez les appareils pour modifier leur ordre, ou utilisez les boutons haut/bas. Les nouveaux appareils apparaîtront à la fin.',
+    editorDeviceOrderDesc: 'Glissez-déposez les appareils ou utilisez les boutons haut/bas. Les nouveaux appareils apparaîtront à la fin.',
     editorMoveUp: 'Monter l\'appareil',
     editorMoveDown: 'Descendre l\'appareil',
-    editorSecondaryInfoDesc: 'Affichez des informations personnalisées par appareil (supporte <code>states()</code> et <code>state_attr()</code>) :',
+    editorSecondaryInfoDesc: 'Configurez <code>secondary_info</code> en YAML pour afficher des informations personnalisées par appareil (avec <code>states()</code> ou <code>state_attr()</code>) :',
+    editorSecondaryInfoYamlOnly: 'Exemple indicatif uniquement : ce bloc ne se modifie pas dans l\'éditeur visuel.',
     respectManualChanges: 'Respecter les changements manuels',
     editorShowRespect: 'Afficher « Respecter les changements manuels » dans chaque équipement',
     cardDescription: 'Carte interactive pour contrôler et suivre les appareils gérés par le planificateur de charges Solar Optimizer.',
@@ -101,12 +102,13 @@ const TRANSLATIONS = {
     editorHistoryHours: 'History duration (hours)',
     editorAutoConfig: 'This card is automatically configured.',
     editorDesc: 'It automatically scans and aggregates algorithm measurements and all your switches and priority entities starting with <code>solar_optimizer</code>.',
-    editorNote: '<strong>Note:</strong> No optional parameters or additional YAML configuration are needed for this card to work!',
+    editorNote: 'The card automatically discovers devices. The order below is saved for this card. Configure <code>secondary_info</code> in YAML.',
     editorDeviceOrder: 'Device order',
-    editorDeviceOrderDesc: 'Drag and drop devices to change their order, or use the up/down buttons. New devices will appear at the end.',
+    editorDeviceOrderDesc: 'Drag and drop devices or use the up/down buttons. New devices will appear at the end.',
     editorMoveUp: 'Move device up',
     editorMoveDown: 'Move device down',
-    editorSecondaryInfoDesc: 'Display custom info per device (supports <code>states()</code> and <code>state_attr()</code>):',
+    editorSecondaryInfoDesc: 'Configure <code>secondary_info</code> in YAML to display custom per-device information (using <code>states()</code> or <code>state_attr()</code>):',
+    editorSecondaryInfoYamlOnly: 'Example only: this block cannot be edited in the visual editor.',
     respectManualChanges: 'Respect manual changes',
     editorShowRespect: 'Show "Respect manual changes" in each device',
     cardDescription: 'Interactive card to control and monitor devices managed by the Solar Optimizer load scheduler.',
@@ -157,12 +159,13 @@ const TRANSLATIONS = {
     editorHistoryHours: 'Duración del historial (horas)',
     editorAutoConfig: 'Esta tarjeta se configura automáticamente.',
     editorDesc: 'Detecta y agrupa automáticamente las medidas del algoritmo y todos los switches y entidades de prioridad que empiezan con <code>solar_optimizer</code>.',
-    editorNote: '<strong>Nota:</strong> ¡No hace falta ningún parámetro opcional ni configuración YAML adicional para que esta tarjeta funcione!',
+    editorNote: 'La tarjeta detecta los dispositivos automáticamente. El orden siguiente se guarda para esta tarjeta. Configura <code>secondary_info</code> en YAML.',
     editorDeviceOrder: 'Orden de los dispositivos',
-    editorDeviceOrderDesc: 'Arrastra y suelta los dispositivos para cambiar el orden, o usa los botones arriba/abajo. Los nuevos dispositivos aparecerán al final.',
+    editorDeviceOrderDesc: 'Arrastra y suelta los dispositivos o usa los botones arriba/abajo. Los nuevos dispositivos aparecerán al final.',
     editorMoveUp: 'Subir dispositivo',
     editorMoveDown: 'Bajar dispositivo',
-    editorSecondaryInfoDesc: 'Mostrar información personalizada por dispositivo (admite <code>states()</code> y <code>state_attr()</code>):',
+    editorSecondaryInfoDesc: 'Configura <code>secondary_info</code> en YAML para mostrar información personalizada por dispositivo (con <code>states()</code> o <code>state_attr()</code>):',
+    editorSecondaryInfoYamlOnly: 'Solo es un ejemplo: este bloque no se puede editar en el editor visual.',
     respectManualChanges: 'Respetar cambios manuales',
     editorShowRespect: 'Mostrar "Respetar cambios manuales" en cada dispositivo',
     cardDescription: 'Tarjeta interactiva para controlar y seguir los dispositivos gestionados por el planificador de cargas Solar Optimizer.',
@@ -1548,6 +1551,7 @@ class SolarOptimizerCardEditor extends HTMLElement {
         </div>
         <div style="margin-top: 16px;">
           <p style="font-size: 0.9em; color: var(--primary-text-color); margin-bottom: 4px;">${t('editorSecondaryInfoDesc')}</p>
+          <p style="font-size: 0.85em; color: var(--secondary-text-color); margin: 0 0 4px;">${t('editorSecondaryInfoYamlOnly')}</p>
           <pre style="font-size: 0.78em; background: var(--secondary-background-color, #f5f5f5); padding: 8px; border-radius: 4px; overflow-x: auto; color: var(--primary-text-color); margin: 0;">secondary_info:
   device_id: "{{ states('sensor.my_entity') }}"
   device_id2: "{{ state_attr('sensor.my_entity', 'attribute') }}"</pre>

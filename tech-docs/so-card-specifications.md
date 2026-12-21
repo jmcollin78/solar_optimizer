@@ -67,9 +67,15 @@ La bordure gauche reflète **toujours** l'état physique réel du switch, indép
 
 Le statut `MANUEL` est le signal critique : il indique que l'équipement consomme de l'énergie mais que Solar Optimizer n'en a pas le contrôle.
 
+## Réorganisation des équipements
+
+L'éditeur visuel de la carte permet de réorganiser les lignes par glisser-déposer ou avec des boutons haut/bas. L'ordre est enregistré dans la configuration Lovelace de chaque instance de carte : deux cartes peuvent donc afficher des ordres différents. Les équipements qui ne figurent pas encore dans l'ordre configuré sont ajoutés à la fin.
+
 ## Les informations secondaires
 
 Chaque bloc équipement peut afficher une ligne d'information personnalisée, configurée via l'option `secondary_info`. Cette information est rendue **au-dessus** des indicateurs Utilisable / En attente / HC forcées, uniquement lorsque le bloc est déplié.
+
+Cette option se configure uniquement dans le YAML de la carte ; l'exemple affiché dans l'éditeur visuel est en lecture seule.
 
 La valeur est un template évalué côté client supportant :
 - `{{ states('entity_id') }}` → état de l'entité
