@@ -34,6 +34,8 @@ from .const import (
     validate_time_format,
     name_to_unique_id,
     CONF_NAME,
+    CONF_DEVICE_TYPE,
+    CONF_DEVICE_CENTRAL,
     CONF_POWER_MAX,
     CONF_BATTERY_SOC_THRESHOLD,
     CONF_MAX_ON_TIME_PER_DAY_MIN,
@@ -165,6 +167,7 @@ async def async_setup(
     hass.data[DOMAIN]["coordinator"] = coordinator = SolarOptimizerCoordinator(
         hass, solar_optimizer_config
     )
+    await coordinator.async_register_shutdown()
 
     async def _handle_reload(_):
         """The reload callback"""
@@ -255,6 +258,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Fonction qui force le rechargement des entités associées à une configEntry"""
+    if entry.data.get(CONF_DEVICE_TYPE) == CONF_DEVICE_CENTRAL:
+        if (coordinator := SolarOptimizerCoordinator.get_coordinator()) is not None:
+            await coordinator.configure(entry)
+            return
     await hass.config_entries.async_reload(entry.entry_id)
 
 

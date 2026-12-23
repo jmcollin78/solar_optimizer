@@ -112,7 +112,7 @@ If a battery is specified when configuring the integration and if the threshold 
 
 A maximum daily usage time is optionally configurable. If it is valued and if the duration of use of the equipment is exceeded, then the equipment will not be usable by the algorithm and therefore leaves power for other equipment.
 
-A minimum daily usage time is also optionally configurable. This parameter ensures that the equipment will be on for a certain minimum duration. You specify at what time the off-peak hours start (`offpeak_time`) and the minimum duration in minutes (`min_on_time_per_day_min`). If at the time indicated by `offpeak_time`, the minimum activation duration has not been reached, then the equipment is activated until the change of day (configurable in the integration and 05:00 by default) or until the maximum usage is reached (`max_on_time_per_day_min`) or during all the off-peak hours if `max_on_time_per_day_min` is not set. This ensures that the water heater or the car will be charged the next morning even if the solar production has not allowed the device to be recharged. It is up to you to invent the uses of this function.
+A minimum daily usage time is also optionally configurable. Set an off-peak start time for each device (`offpeak_time`), or configure one shared boolean entity in common settings (`offpeak_entity_id`) and enable `offpeak_use_entity` only on devices that should use it. Only the entity's `on` state means off-peak; an unknown or unavailable entity suspends forcing, logs an error, and appears in red on the card. If the minimum activation duration has not been reached when off-peak hours begin, the equipment is activated until the daily reset (05:00 by default) or until the applicable maximum usage is reached.
 
 These 5 rules allow the algorithm to only order what is really useful at a time t. These rules are re-evaluated at each cycle.
 
@@ -199,6 +199,7 @@ You need to specify:
 7. An optional sensor that provides **the charge level of a possible solar battery** in percentage. If your solar installation does not include a battery, leave this field empty.
 8. A sensor that provides **the net instantaneous charging power of the battery**. It must be expressed in watt and should be negative when the battery is charging and positive when the battery is discharging. This value will be added to the net consumed power. If the net consumed power is -1000 W (selling 1000 W) but the battery is charging at -500 W, it means that the surplus available for the algorithm is 1500 W.
 9. **The start time of the day**. At this time, the usage counters of the equipment are reset to zero. The default value is 05:00. Ideally, this should be set before the first production of the day and as late as possible for off-peak activations.
+10. Optionally, **a global off-peak status entity** (`offpeak_entity_id`, using a `binary_sensor`, `input_boolean`, or `switch`). Devices can individually use it instead of their own schedule.
 
 Except for the solar battery charge level, these parameters are essential for the algorithm to function, so they are all mandatory. Using sensors or `input_number` allows values to be updated in real-time at each cycle. Consequently, when off-peak hours begin, the calculation may change, impacting the state of the equipment as importing energy becomes cheaper. Everything is dynamic and recalculated in each cycle.
 
@@ -235,7 +236,48 @@ You need to specify the following attributes:
 | `min_on_time_per_day_min`     | All                                  | The minimum number of minutes the device should be on per day. If this threshold is not reached by the start of off-peak hours, the device will be activated until the start of the day or until `max_on_time_per_day_min` is reached. | 5                                                | The device will run for at least 5 minutes per day, either during solar production or during off-peak hours.                                                                                                      |
 | `measured_power_entity_id`    | All (optional)                       | A sensor measuring the real power consumption of the device, in W or kW (e.g. a smart plug).                                                                                                                                           | sensor.washing_machine_power                     | Display only: the card shows the measured power in the power bar and the power graph, with the configured power as a dashed reference line. The algorithm keeps using `power_max` as its budget.                  |
 | `active_switch_is_override`   | All (optional, unchecked by default) | Only with the **Respect manual changes** switch on: turning `switch.solar_optimizer_<name>` on or off is respected as a manual override.                                                                                               | checked                                          | Unchecked: the Active switch is a plain command the algorithm may revert. A change made on the device itself is always respected.                                                                                 |
-| `offpeak_time`                | All                                  | The start time of off-peak hours in `hh:mm` format.                                                                                                                                                                                    | 22:00                                            | The device may be turned on at 22:00 if solar production during the day was insufficient.                                                                                                                         |
+| `offpeak_time`                | All                                  | The start time of off-peak hours in `hh:mm` format. Used when global-entity mode is disabled for this device.                                                                                                                        | 22:00                                            | The device may be turned on from 22:00 until the daily reset if its minimum runtime has not been reached.                                                                                                         |
+| `offpeak_use_entity`          | All (optional, unchecked by default) | Use the global entity configured in common settings instead of this device's schedule.                                                                                                                                              | checked                                          | When enabled, the global entity's `on` state means off-peak. If unknown or unavailable, forcing is suspended and shown in red on the card; the device does not fall back to its schedule.                            |
+
+By default, Solar Optimizer uses `offpeak_time`. To use ZLinky/TIC data, configure the global binary entity once in common settings (`offpeak_entity_id`), then enable `offpeak_use_entity` on each device that should use it. Other devices keep their own schedules. Only the `on` state triggers forcing. If the entity is `off`, forcing does not apply; if it is `unknown`, `unavailable`, or has no state, an error is logged and the card displays “Off-peak unavailable” in red. Solar Optimizer does not decode ZLinky data directly; first create a Home Assistant Template binary sensor as described below.
+
+#### Create an off-peak binary sensor from ZLinky
+
+In Home Assistant, go to **Settings > Devices & services > Helpers > Create helper > Template > Binary sensor**. Create one binary sensor for your tariff and fill in both the **State** and **Availability** fields with the formulas below. Manually select the LiXee device in the helper's **Device** field if this selector is available. `sensor.zlinky_ptec` and the PTEC values below are examples: adapt the entity ID to your TIC sensor and the values to the states actually exposed by your ZLinky and your tariff.
+
+For an HP/HC tariff:
+
+**State:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec == 'HC..' }}
+```
+
+**Availability:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HC..', 'HP..'] }}
+```
+
+For Tempo (`HCJB`, `HCJW`, and `HCJR` mean off-peak; their `HP` variants mean peak), create a separate binary sensor with these two formulas:
+
+**State:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HCJW', 'HCJR'] }}
+```
+
+**Availability:**
+
+```jinja
+{% set ptec = states('sensor.zlinky_ptec') | upper %}
+{{ ptec in ['HCJB', 'HPJB', 'HCJW', 'HPJW', 'HCJR', 'HPJR'] }}
+```
+
+If your ZLinky exposes `LTARF` instead of `PTEC`, its labels may differ: adapt the examples to the values actually shown by your entity. Availability makes the binary sensor unavailable for an unexpected TIC state instead of incorrectly treating it as peak. Then select this binary sensor as `offpeak_entity_id`. See the [LiXee ZLinky documentation](https://github.com/fairecasoimeme/Zlinky_TIC#subscription-optarif-values) and Home Assistant's [Template helper documentation](https://www.home-assistant.io/integrations/template/).
 
 ### Defining the Active Template
 
