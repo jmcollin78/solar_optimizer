@@ -319,6 +319,36 @@ def test_power_managed_device_schema_defaults_battery_threshold_to_zero():
     assert data[CONF_BATTERY_SOC_THRESHOLD] == "0"
 
 
+async def _configure_device_without_battery_threshold(hass, device_type):
+    """Add a device while omitting its battery threshold from the submitted form."""
+    result = await hass.config_entries.flow.async_init(
+        config_flow.DOMAIN, context={"source": "user"}
+    )
+    assert result["step_id"] == "user"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_DEVICE_TYPE: device_type}
+    )
+    expected_step = "device" if device_type == CONF_DEVICE else "powered_device"
+    assert result["step_id"] == expected_step
+
+    user_input = {
+        CONF_NAME: "Device without a battery",
+        CONF_ENTITY_ID: "input_boolean.fake_device_without_battery",
+        CONF_POWER_MAX: "1000",
+        CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
+        CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
+    }
+    assert CONF_BATTERY_SOC_THRESHOLD not in user_input
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input
+    )
+    await hass.async_block_till_done()
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    return result["data"]
+
+
 def test_service_selector_keeps_entity_and_manual_entry():
     """The single device form includes its entity and accepts custom values."""
     data_schema = config_flow._service_fields_schema(
@@ -326,60 +356,48 @@ def test_service_selector_keeps_entity_and_manual_entry():
         {CONF_ACTIVATION_SERVICE: ["input_boolean/turn_on"]},
         {},
     )
-    action_key = next(
-        key
-        for key in data_schema.schema
-        if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE
-    )
+    action_key = next(key for key in data_schema.schema if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE)
     action_selector = data_schema.schema[action_key]
 
-    assert CONF_ENTITY_ID in {
-        config_flow._schema_key_name(key) for key in data_schema.schema
-    }
+    assert CONF_ENTITY_ID in {config_flow._schema_key_name(key) for key in data_schema.schema}
     assert action_selector.config["options"] == ["input_boolean/turn_on"]
     assert action_selector.config["custom_value"]
 
 
 def test_service_selector_keeps_one_fallback_action():
     """An empty service registry does not leave the selector unusable."""
-    data_schema = config_flow._service_fields_schema(
-        managed_device_schema, {CONF_ACTIVATION_SERVICE: []}, {}
-    )
-    action_key = next(
-        key
-        for key in data_schema.schema
-        if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE
-    )
+    data_schema = config_flow._service_fields_schema(managed_device_schema, {CONF_ACTIVATION_SERVICE: []}, {})
+    action_key = next(key for key in data_schema.schema if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE)
 
     assert data_schema.schema[action_key].config["options"] == ["switch/turn_on"]
     assert data_schema.schema[action_key].config["custom_value"]
 
 
-async def test_device_flow_uses_fallback_when_service_registry_is_empty(
+async def test_device_flow_uses_fallback_when_no_services_are_suggested(
     hass: HomeAssistant,
     skip_hass_states_get,
     init_solar_optimizer_central_config,
     monkeypatch,
 ):
-    """An empty registry still presents the documented fallback service."""
+    """No service suggestions still presents the documented fallback service."""
     if not hass.services.has_service("switch", "turn_on"):
         hass.services.async_register("switch", "turn_on", lambda call: None)
-    monkeypatch.setattr(hass.services, "async_services", lambda: {})
 
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
+    async def no_service_options(self):
+        return []
+
+    monkeypatch.setattr(
+        config_flow.SolarOptimizerBaseConfigFlow,
+        "_get_service_options",
+        no_service_options,
     )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE}
-    )
-    action_key = next(
-        key
-        for key in result["data_schema"].schema
-        if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE
-    )
-    assert result["data_schema"].schema[action_key].config["options"] == [
-        "switch/turn_on"
-    ]
+
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE})
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "device"
+    action_key = next(key for key in result["data_schema"].schema if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE)
+    assert result["data_schema"].schema[action_key].config["options"] == ["switch/turn_on"]
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -400,15 +418,9 @@ async def test_device_flow_rejects_unregistered_action(
     init_solar_optimizer_central_config,
 ):
     """An action that is not registered in HA is rejected."""
-    hass.services.async_register(
-        "input_boolean", "solar_optimizer_test", lambda call: None
-    )
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE}
-    )
+    hass.services.async_register("input_boolean", "solar_optimizer_test", lambda call: None)
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -431,12 +443,8 @@ async def test_device_flow_rejects_malformed_action_parameter(
     register_config_flow_services,
 ):
     """An action parameter must use the documented key:value format."""
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE}
-    )
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -456,26 +464,15 @@ async def test_device_flow_allows_registered_generic_manual_action(
     hass: HomeAssistant,
     skip_hass_states_get,
     init_solar_optimizer_central_config,
+    register_config_flow_services,
 ):
     """Registered generic services are offered and can be entered manually."""
-    hass.services.async_register(
-        "custom_domain", "custom_action", lambda call: None
-    )
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE}
-    )
+    hass.services.async_register("custom_domain", "custom_action", lambda call: None)
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE})
     assert result["step_id"] == "device"
-    action_key = next(
-        key
-        for key in result["data_schema"].schema
-        if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE
-    )
-    assert "custom_domain/custom_action" in result["data_schema"].schema[
-        action_key
-    ].config["options"]
+    action_key = next(key for key in result["data_schema"].schema if config_flow._schema_key_name(key) == CONF_ACTIVATION_SERVICE)
+    assert "custom_domain/custom_action" in result["data_schema"].schema[action_key].config["options"]
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -484,10 +481,11 @@ async def test_device_flow_allows_registered_generic_manual_action(
             CONF_ENTITY_ID: "input_boolean.fake_device",
             CONF_POWER_MAX: "1000",
             CONF_ACTIVATION_SERVICE: "custom_domain/custom_action",
+            CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
         },
     )
 
-    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["type"] == FlowResultType.CREATE_ENTRY, result
     assert result["data"][CONF_ACTIVATION_SERVICE] == "custom_domain/custom_action"
 
 
@@ -498,12 +496,8 @@ async def test_power_service_is_not_validated_without_power_entity(
     register_config_flow_services,
 ):
     """A power service is ignored if no power entity is configured."""
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_POWERED_DEVICE}
-    )
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_POWERED_DEVICE})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -517,7 +511,7 @@ async def test_power_service_is_not_validated_without_power_entity(
     )
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_CHANGE_POWER_SERVICE] == "unknown_domain/not_registered"
+    assert result["data"][CONF_CHANGE_POWER_SERVICE] == ("unknown_domain/not_registered")
 
 
 @pytest.mark.parametrize(
@@ -537,28 +531,14 @@ async def test_power_service_checks_power_entity_domain(
     expected_type,
 ):
     """A power action is checked against its configured power entity domain."""
-    hass.services.async_register(
-        "custom_domain", "power_action", lambda call: None
-    )
+    hass.services.async_register("custom_domain", "power_action", lambda call: None)
 
     async def service_descriptions(_hass):
-        return {
-            "custom_domain": {
-                "power_action": {
-                    "target": {"entity": {"domain": target_domain}}
-                }
-            }
-        }
+        return {"custom_domain": {"power_action": {"target": {"entity": {"domain": target_domain}}}}}
 
-    monkeypatch.setattr(
-        config_flow, "async_get_all_descriptions", service_descriptions
-    )
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_POWERED_DEVICE}
-    )
+    monkeypatch.setattr(config_flow, "async_get_all_descriptions", service_descriptions)
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_POWERED_DEVICE})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -596,28 +576,14 @@ async def test_device_flow_checks_declared_target_domain(
     expected_type,
 ):
     """Services are checked against any declared entity target domain."""
-    hass.services.async_register(
-        "custom_domain", "switch_action", lambda call: None
-    )
+    hass.services.async_register("custom_domain", "switch_action", lambda call: None)
 
     async def service_descriptions(_hass):
-        return {
-            "custom_domain": {
-                "switch_action": {
-                    "target": {"entity": {"domain": target_domain}}
-                }
-            }
-        }
+        return {"custom_domain": {"switch_action": {"target": {"entity": {"domain": target_domain}}}}}
 
-    monkeypatch.setattr(
-        config_flow, "async_get_all_descriptions", service_descriptions
-    )
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE}
-    )
+    monkeypatch.setattr(config_flow, "async_get_all_descriptions", service_descriptions)
+    result = await hass.config_entries.flow.async_init(config_flow.DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_DEVICE_TYPE: CONF_DEVICE})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -634,36 +600,6 @@ async def test_device_flow_checks_declared_target_domain(
         assert result["errors"] == {CONF_ACTIVATION_SERVICE: "invalid_value"}
     else:
         assert result["data"][CONF_ACTIVATION_SERVICE] == "custom_domain/switch_action"
-
-
-async def _configure_device_without_battery_threshold(hass, device_type):
-    """Add a device while omitting its battery threshold from the submitted form."""
-    result = await hass.config_entries.flow.async_init(
-        config_flow.DOMAIN, context={"source": "user"}
-    )
-    assert result["step_id"] == "user"
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_DEVICE_TYPE: device_type}
-    )
-    expected_step = "device" if device_type == CONF_DEVICE else "powered_device"
-    assert result["step_id"] == expected_step
-
-    user_input = {
-        CONF_NAME: "Device without a battery",
-        CONF_ENTITY_ID: "input_boolean.fake_device_without_battery",
-        CONF_POWER_MAX: "1000",
-        CONF_ACTIVATION_SERVICE: "input_boolean/turn_on",
-        CONF_DEACTIVATION_SERVICE: "input_boolean/turn_off",
-    }
-    assert CONF_BATTERY_SOC_THRESHOLD not in user_input
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input
-    )
-    await hass.async_block_till_done()
-    assert result["type"] == FlowResultType.CREATE_ENTRY
-    return result["data"]
 
 
 async def test_simple_device_flow_defaults_battery_threshold_to_zero(
