@@ -197,6 +197,13 @@ Le menu suivant vous permet de choisir un équipement simple (marche/arrêt) ou 
 
 ![device type](images/config-device-type.png)
 
+L'entité et les actions se configurent dans un seul formulaire. La liste des services
+enregistrés dans Home Assistant sert de suggestions ; elle n'est pas filtrée selon
+l'entité. Le service choisi est vérifié à la validation : il doit être enregistré et,
+si sa description déclare des types d'entités cibles, être compatible avec l'entité
+sélectionnée. Les services génériques ou personnalisés peuvent être saisis manuellement,
+mais doivent être enregistrés dans Home Assistant pour que la configuration soit acceptée.
+
 ### Configurer un équipement simple (on/off)
 Un équipement simple est commandé uniquement par une mise en marche ou un arrêt (un switch). Si l'algorithme décide de l'activer, il est mis en marche ; sinon, il est arrêté. Configurez-le comme suit :
 

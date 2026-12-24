@@ -12,6 +12,8 @@ from homeassistant.config_entries import (
     ConfigEntry,
 )
 from homeassistant.data_entry_flow import FlowHandler
+from homeassistant.helpers import selector
+from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.template import Template
 
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
@@ -25,6 +27,65 @@ from .config_schema import (
 from .coordinator import SolarOptimizerCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+_SERVICE_FIELDS = {
+    CONF_ACTIVATION_SERVICE,
+    CONF_DEACTIVATION_SERVICE,
+    CONF_CHANGE_POWER_SERVICE,
+}
+_DEFAULT_SERVICES = {
+    CONF_ACTIVATION_SERVICE: "switch/turn_on",
+    CONF_DEACTIVATION_SERVICE: "switch/turn_off",
+    CONF_CHANGE_POWER_SERVICE: "number/set_value",
+}
+
+
+def _schema_key_name(key):
+    """Return the config key for a voluptuous schema marker or plain key."""
+    return key.schema if isinstance(key, vol.Marker) else key
+
+
+def _service_fields_schema(device_schema, service_options, current_values):
+    """Build the device form with service suggestions and manual entry."""
+    schema = {}
+    for key, value in device_schema.schema.items():
+        key_name = _schema_key_name(key)
+        if key_name in _SERVICE_FIELDS:
+            options = service_options.get(key_name, [])
+            if not options:
+                # Keep one usable choice if the service registry is empty;
+                # custom values remain available.
+                fallback = current_values.get(key_name) or _DEFAULT_SERVICES.get(
+                    key_name, ""
+                )
+                options = [fallback]
+            value = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=options,
+                    custom_value=True,
+                    mode="dropdown",
+                )
+            )
+        schema[key] = value
+    return vol.Schema(schema)
+
+
+def _service_target_domains(description):
+    """Return explicitly declared entity domains for a service description."""
+    target = description.get("target") or {}
+    entity_targets = target.get("entity") or {}
+    entity_filters = (
+        entity_targets if isinstance(entity_targets, list) else [entity_targets]
+    )
+    domains = set()
+    for entity_filter in entity_filters:
+        if not isinstance(entity_filter, dict):
+            continue
+        entity_domains = entity_filter.get("domain") or []
+        if isinstance(entity_domains, str):
+            entity_domains = [entity_domains]
+        domains.update(entity_domains)
+    return domains
 
 
 class SolarOptimizerBaseConfigFlow(FlowHandler):
@@ -143,6 +204,70 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
             raise ConfigurationError(CONF_OFFPEAK_POWER)
 
         self._validate_offpeak_values(data)
+        merged_data = {**self._infos, **data}
+        if (
+            merged_data.get(CONF_ACTION_MODE, CONF_ACTION_MODE_ACTION)
+            != CONF_ACTION_MODE_EVENT
+        ):
+            await self._validate_service_fields(merged_data, step_id)
+
+    async def _get_service_options(self) -> list[str]:
+        """Return all registered services for the manual, single-step form."""
+        registered_services = self.hass.services.async_services()
+        return sorted(
+            f"{service_domain}/{service_name}"
+            for service_domain, services in registered_services.items()
+            for service_name in services
+        )
+
+    async def _validate_service_fields(self, data: dict, step_id: str) -> None:
+        """Validate service syntax, registration, and declared target domains."""
+        entity_id = data.get(CONF_ENTITY_ID)
+        if not entity_id:
+            return
+
+        entity_domain = entity_id.partition(".")[0]
+        service_targets = {
+            CONF_ACTIVATION_SERVICE: {entity_domain},
+            CONF_DEACTIVATION_SERVICE: {entity_domain},
+        }
+        if step_id == "powered_device":
+            power_entity_id = data.get(CONF_POWER_ENTITY_ID)
+            if power_entity_id:
+                power_domain = power_entity_id.partition(".")[0]
+                service_targets[CONF_CHANGE_POWER_SERVICE] = {power_domain}
+
+        descriptions = await async_get_all_descriptions(self.hass)
+        for field, target_domains in service_targets.items():
+            service_value = data.get(field)
+            if not service_value:
+                continue
+            if not isinstance(service_value, str):
+                raise ConfigurationError(field)
+
+            service_parts = service_value.split("/")
+            if (
+                len(service_parts) not in (2, 3)
+                or not service_parts[0]
+                or not service_parts[1]
+                or (len(service_parts) == 3 and not service_parts[2])
+                or not self.hass.services.has_service(
+                    service_parts[0], service_parts[1]
+                )
+            ):
+                raise ConfigurationError(field)
+
+            if len(service_parts) == 3 and field != CONF_CHANGE_POWER_SERVICE:
+                parameter_parts = service_parts[2].split(":")
+                if len(parameter_parts) != 2 or not all(parameter_parts):
+                    raise ConfigurationError(field)
+
+            description = descriptions.get(service_parts[0], {}).get(
+                service_parts[1], {}
+            )
+            described_domains = _service_target_domains(description)
+            if described_domains and not (target_domains & described_domains):
+                raise ConfigurationError(field)
 
     @staticmethod
     def _static_number(value, key):
@@ -266,8 +391,17 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
         """Handle the flow steps for device"""
         _LOGGER.debug("Into ConfigFlow.async_step_device user_input=%s", user_input)
 
+        service_options = await self._get_service_options()
+        data_schema = _service_fields_schema(
+            managed_device_schema,
+            {
+                CONF_ACTIVATION_SERVICE: service_options,
+                CONF_DEACTIVATION_SERVICE: service_options,
+            },
+            self._infos,
+        )
         return await self.generic_step(
-            "device", managed_device_schema, user_input, self.async_step_finalize
+            "device", data_schema, user_input, self.async_step_finalize
         )
 
     async def async_step_powered_device(
@@ -278,9 +412,19 @@ class SolarOptimizerBaseConfigFlow(FlowHandler):
             "Into ConfigFlow.async_step_powered_device user_input=%s", user_input
         )
 
+        service_options = await self._get_service_options()
+        data_schema = _service_fields_schema(
+            power_managed_device_schema,
+            {
+                CONF_ACTIVATION_SERVICE: service_options,
+                CONF_DEACTIVATION_SERVICE: service_options,
+                CONF_CHANGE_POWER_SERVICE: service_options,
+            },
+            self._infos,
+        )
         return await self.generic_step(
             "powered_device",
-            power_managed_device_schema,
+            data_schema,
             user_input,
             self.async_step_finalize,
         )
