@@ -211,6 +211,13 @@ The following menu will appear, allowing you to choose between a simple on/off d
 
 ![device type](images/config-device-type.png)
 
+The entity and its actions are configured in a single form. Home Assistant's registered
+services are offered as suggestions and are not filtered by entity. The selected service
+is validated on submission: it must be registered and, if its description declares
+target entity domains, be compatible with the selected entity. Generic or custom services
+can be entered manually, but must be registered in Home Assistant for the configuration
+to be accepted.
+
 ### Configuring a Simple Device (On/Off)
 A simple device is controlled solely by turning it on or off (a switch). If the algorithm decides to turn it on, the device is switched on; otherwise, it is switched off. It is configured as follows:
 
